@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web3 全景科普平台 (完整版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#050505',
+                        surface: '#121212',
+                        primary: '#8b5cf6', 
+                        secondary: '#3b82f6',
+                        accent: '#10b981',
+                        danger: '#ef4444',
+                        't-pink': '#ec4899', 
+                        't-orange': '#f97316', 
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s infinite',
+                        'ticker': 'ticker 40s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        ticker: {
+                            '0%': { transform: 'translateX(0)' },
+                            '100%': { transform: 'translateX(-100%)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #050505; color: #e4e4e7; font-family: sans-serif; overflow-x: hidden; }
+        
+        /* 页面切换逻辑 */
+        .page-view { display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .page-view.active { display: block; opacity: 1; }
+
+        /* 通用玻璃拟态 */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+        }
+
+        /* 滚动条样式 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        html { scroll-behavior: smooth; }
+
+        /* 侧边栏导航样式 */
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-left: 3px solid currentColor;
+            color: #fff !important;
+        }
+
+        /* --- 特殊模块样式合并 --- */
+        .timeline-line { background: linear-gradient(180deg, #3b82f6 0%, #8b5cf6 50%, #10b981 100%); width: 2px; position: absolute; left: 20px; top: 0; bottom: 0; opacity: 0.3; }
+        .detail-content { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out, opacity 0.5s ease-out; opacity: 0; }
+        .history-card.active .detail-content { max-height: 1200px; opacity: 1; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .history-card.active i.arrow { transform: rotate(180deg); }
+        
+        .ticker-wrap { width: 100%; overflow: hidden; white-space: nowrap; position: relative; }
+        .ticker-content { display: inline-block; white-space: nowrap; }
+        .ticker-item { display: inline-block; padding: 0 2rem; cursor: pointer; }
+        .ticker-item:hover { color: #f97316; text-decoration: underline; }
+
+        .modal-overlay { background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); transition: opacity 0.3s; }
+        .progress-bar { transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .phone-mockup { width: 300px; height: 600px; border: 12px solid #333; border-radius: 30px; background: #000; position: relative; overflow: hidden; margin: 0 auto; }
+        .phone-screen { width: 100%; height: 100%; background: #fff; color: #000; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .step-line { position: absolute; left: 15px; top: 20px; bottom: 20px; width: 2px; background: #333; }
+        
+        /* 文章排版样式 */
+        article h3 { font-size: 1.25rem; font-weight: 700; color: #fff; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+        article h4 { font-size: 1rem; font-weight: 600; color: #e4e4e7; margin-top: 1rem; margin-bottom: 0.5rem; }
+        article p { color: #a1a1aa; line-height: 1.75; margin-bottom: 1rem; }
+        article ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; color: #a1a1aa; }
+        article li { margin-bottom: 0.5rem; }
+        article strong { color: #e4e4e7; }
+        td, th { padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: top; }
+        th { text-align: left; color: #a1a1aa; font-weight: 600; background: rgba(255,255,255,0.02); }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="view-home" class="page-view active">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16">
+            <div class="container mx-auto px-4 h-full flex items-center justify-between">
+                <div class="flex items-center gap-2 cursor-pointer group">
+                    <i data-lucide="hexagon" class="text-primary w-8 h-8 group-hover:rotate-90 transition-transform duration-500"></i>
+                    <span class="text-xl font-bold tracking-tight text-white">Web3<span class="text-primary">Edu</span></span>
+                </div>
+                
+                <div class="hidden md:flex gap-5 text-sm font-medium text-zinc-400">
+                    <button class="hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-all">概念解析</button>
+                    <button class="hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-all">生态领域</button>
+                    <button class="hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-all">发展历程</button>
+                    <button class="hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-all">入门指南</button>
+                    <button class="hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-all">资讯动态</button>
+                    <button class="hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-all">互动交流</button>
+                </div>
+
+                <button id="wallet-btn" onclick="toggleWallet()" class="bg-white text-black px-5 py-2 rounded-full text-xs font-bold hover:bg-zinc-200 transition-all duration-300 flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-3 h-3"></i>
+                    <span>连接钱包</span>
+                </button>
+            </div>
+        </nav>
+
+        <main class="pt-20">
+            <section class="relative pb-12 flex flex-col items-center justify-center overflow-hidden px-4">
+                <div class="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] animate-float"></div>
+                <div class="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-secondary/10 rounded-full blur-[120px] animate-float" style="animation-delay: 2s;"></div>
+
+                <div class="container mx-auto text-center relative z-10">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-zinc-300 mb-6">
+                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                        2025 全景科普 · 重新定义互联网
+                    </div>
+                    
+                    <h1 class="text-5xl md:text-7xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/40 tracking-tight leading-tight">
+                        穿越周期的<br>未来叙事
+                    </h1>
+                    
+                    <p class="text-lg text-zinc-400 max-w-2xl mx-auto mb-8 leading-relaxed">
+                        从 <strong>AI+Web3</strong> 到 <strong>RWA 金融重构</strong>，从 <strong>Meme 文化</strong> 到 <strong>特朗普家族布局</strong>。<br>这里是你读懂 2025 加密世界的入口。
+                    </p>
+                    
+                    <div class="flex justify-center gap-4 mb-12">
+                        <button class="px-8 py-3 bg-white text-black rounded-full font-bold hover:scale-105 transition-transform flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.3)]">
+                            新手入门 <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button class="px-8 py-3 glass rounded-full font-bold text-white hover:bg-white/10 transition-colors">
+                            查看大事年表
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pb-20 px-4">
+                <div class="container mx-auto">
+                    <h2 class="text-2xl font-bold mb-8 text-center flex items-center justify-center gap-2 text-zinc-300">
+                        <i data-lucide="chevrons-down" class="w-5 h-5 animate-bounce text-primary"></i> 核心知识图谱
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div class="glass p-6 rounded-2xl cursor-pointer group relative overflow-hidden hover:border-primary/50 transition-all duration-300">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-[30px] group-hover:bg-primary/20 transition"></div>
+                            <div class="flex items-start justify-between mb-4">
+                                <i data-lucide="brain-circuit" class="w-8 h-8 text-primary"></i>
+                                <span class="text-xs font-mono text-zinc-500">01</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 group-hover:text-primary transition-colors">概念解析区</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">Web3 定义、区块链原理、智能合约、AI+Web3、RWA 深度解读。</p>
+                        </div>
+                        <div class="glass p-6 rounded-2xl cursor-pointer group relative overflow-hidden hover:border-pink-500/50 transition-all duration-300">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-pink-500/10 rounded-full blur-[30px] group-hover:bg-pink-500/20 transition"></div>
+                            <div class="flex items-start justify-between mb-4">
+                                <i data-lucide="layout-grid" class="w-8 h-8 text-pink-500"></i>
+                                <span class="text-xs font-mono text-zinc-500">02</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 group-hover:text-pink-400 transition-colors">生态领域区</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">交易所 CEX/DEX 对比、Meme 文化起源与风险、特朗普家族版图。</p>
+                        </div>
+                        <div class="glass p-6 rounded-2xl cursor-pointer group relative overflow-hidden hover:border-blue-500/50 transition-all duration-300">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-[30px] group-hover:bg-blue-500/20 transition"></div>
+                            <div class="flex items-start justify-between mb-4">
+                                <i data-lucide="history" class="w-8 h-8 text-blue-500"></i>
+                                <span class="text-xs font-mono text-zinc-500">03</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 group-hover:text-blue-400 transition-colors">发展历程区</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">2020-2025 交互式大事年表，复盘牛熊周期关键节点。</p>
+                        </div>
+                        <div class="glass p-6 rounded-2xl cursor-pointer group relative overflow-hidden hover:border-green-500/50 transition-all duration-300">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-green-500/10 rounded-full blur-[30px] group-hover:bg-green-500/20 transition"></div>
+                            <div class="flex items-start justify-between mb-4">
+                                <i data-lucide="wallet" class="w-8 h-8 text-green-500"></i>
+                                <span class="text-xs font-mono text-zinc-500">04</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 group-hover:text-green-400 transition-colors">入门指南区</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">MetaMask 钱包教程、防骗安全手册、首次交易实操演练。</p>
+                        </div>
+                        <div class="glass p-6 rounded-2xl cursor-pointer group relative overflow-hidden hover:border-orange-500/50 transition-all duration-300">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-orange-500/10 rounded-full blur-[30px] group-hover:bg-orange-500/20 transition"></div>
+                            <div class="flex items-start justify-between mb-4">
+                                <i data-lucide="newspaper" class="w-8 h-8 text-orange-500"></i>
+                                <span class="text-xs font-mono text-zinc-500">05</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 group-hover:text-orange-400 transition-colors">资讯动态区</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">模拟 2025 实时热点、技术前沿(坎昆升级)、全球政策解读。</p>
+                        </div>
+                        <div class="glass p-6 rounded-2xl cursor-pointer group relative overflow-hidden hover:border-purple-500/50 transition-all duration-300">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-[30px] group-hover:bg-purple-500/20 transition"></div>
+                            <div class="flex items-start justify-between mb-4">
+                                <i data-lucide="message-circle-question" class="w-8 h-8 text-purple-500"></i>
+                                <span class="text-xs font-mono text-zinc-500">06</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 group-hover:text-purple-400 transition-colors">互动交流区</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">行业趋势投票、新手热门问答、社区辩论。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <div id="view-concepts" class="page-view">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16 flex items-center px-6">
+            <div class="font-bold text-xl text-zinc-500">（顶部导航栏占位）</div>
+        </nav>
+
+        <main class="pt-24 pb-20 container mx-auto px-4">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <aside class="lg:w-1/4">
+                    <div class="sticky top-24 glass rounded-xl p-5 border border-white/5 max-h-[80vh] overflow-y-auto custom-scroll">
+                        <div class="flex items-center gap-2 mb-6 text-primary">
+                            <i data-lucide="book-open" class="w-5 h-5"></i>
+                            <h3 class="font-bold text-lg text-primary !m-0">知识目录</h3>
+                        </div>
+                        <nav class="space-y-1 flex flex-col">
+                            <a href="#c-web3" class="nav-item active px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">1. Web3 定义与特征</a>
+                            <a href="#c-chain" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">2. 区块链原理</a>
+                            <a href="#c-contract" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">3. 智能合约</a>
+                            <a href="#c-nft" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">4. NFT 非同质化代币</a>
+                            <a href="#c-defi" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">5. DeFi 去中心化金融</a>
+                            <a href="#c-ai" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">6. AI + Web3 融合</a>
+                            <a href="#c-rwa" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">7. RWA 现实资产</a>
+                        </nav>
+                        <div class="mt-8 pt-6 border-t border-white/10">
+                            <button class="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors w-full">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <article class="lg:w-3/4 space-y-24">
+                    
+                    <section id="c-web3" class="scroll-mt-28">
+                        <h2 class="text-3xl font-bold mb-6 text-primary flex items-center gap-3">
+                            <span class="text-white/20">01</span> Web3 定义与特征
+                        </h2>
+                        <div class="glass p-8 rounded-2xl mb-8">
+                            <p class="text-lg leading-relaxed text-zinc-300">
+                                Web3是基于区块链技术的第三代互联网形态，是对Web1（只读互联网，如早期静态网页）和Web2（读写互联网，如社交媒体、电商平台）的迭代升级。
+                            </p>
+                            <h3 class="text-white">六大核心特征</h3>
+                            <div class="grid md:grid-cols-2 gap-6 mt-4">
+                                <ul class="space-y-2">
+                                    <li><strong>去中心化：</strong>不依赖中心化服务器，数据通过分布式节点运行，避免单点故障和垄断。</li>
+                                    <li><strong>用户主权：</strong>私钥即身份。用户掌控自己的数据和资产，实现“数据归用户所有”。</li>
+                                    <li><strong>区块链底层：</strong>不可篡改的分布式账本，保障交易和数据的透明性与安全性。</li>
+                                </ul>
+                                <ul class="space-y-2">
+                                    <li><strong>开源协作：</strong>代码开源，社区成员参与开发和治理，形成去中心化协作。</li>
+                                    <li><strong>互操作性：</strong>资产和应用支持跨链、跨平台交互（如以太坊NFT转至Solana）。</li>
+                                    <li><strong>代币经济：</strong>通过Token激励，用户参与建设获得奖励，实现“用户即股东”。</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <h3 class="text-white mb-4">Web 演进对比</h3>
+                        <div class="overflow-x-auto rounded-xl border border-white/10">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-white/5 text-zinc-400">
+                                    <tr>
+                                        <th class="p-4">特征</th>
+                                        <th class="p-4">Web1 (1990-2004)</th>
+                                        <th class="p-4">Web2 (2004-2020)</th>
+                                        <th class="p-4 text-white">Web3 (2020-Future)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5 text-zinc-300">
+                                    <tr><td class="p-4 font-bold">核心逻辑</td><td>只读 (Read)</td><td>读写 (Read+Write)</td><td class="text-primary font-bold">读+写+拥有 (Own)</td></tr>
+                                    <tr><td class="p-4 font-bold">内容产出</td><td>平台/站长</td><td>用户 (UGC)</td><td class="text-primary font-bold">AI + 用户共创</td></tr>
+                                    <tr><td class="p-4 font-bold">数据归属</td><td>网站所有</td><td>平台巨头垄断</td><td class="text-primary font-bold">用户私钥掌控</td></tr>
+                                    <tr><td class="p-4 font-bold">价值分配</td><td>广告商</td><td>平台拿大头</td><td class="text-primary font-bold">社区共享代币</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="c-chain" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-blue-400 flex items-center gap-3">
+                            <span class="text-white/20">02</span> 区块链原理
+                        </h2>
+                        <p class="text-lg text-zinc-300 mb-6">区块链是一种去中心化的分布式账本技术。数据并非存储在单一服务器，而是同步记录在网络中的所有节点上，篡改难度极大。</p>
+                        
+                        <div class="space-y-6">
+                            <div class="glass p-6 rounded-xl">
+                                <h3 class="!mt-0 text-blue-300">核心运行逻辑</h3>
+                                <ul class="space-y-3 mt-4">
+                                    <li><strong>分布式账本：</strong>每个节点拥有完整的账本副本。篡改数据需控制全网51%以上节点。</li>
+                                    <li><strong>共识机制：</strong>节点间达成数据一致性的算法。
+                                        <ul class="list-none pl-4 mt-2 border-l-2 border-white/10 space-y-2">
+                                            <li><span class="text-white">PoW (工作量证明):</span> 如比特币。通过算力竞争记账权，安全但费电。</li>
+                                            <li><span class="text-white">PoS (权益证明):</span> 如以太坊。按持币数量和质押时间获得记账权，节能高效。</li>
+                                            <li><span class="text-white">DPoS (委托权益):</span> 如EOS。投票选举代表节点，速度更快。</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>加密算法：</strong>哈希算法验证完整性，非对称加密（公钥/私钥）进行身份认证。</li>
+                                    <li><strong>区块结构：</strong>由“区块头”（含前一区块哈希、时间戳）和“区块体”（交易数据）组成链式结构。</li>
+                                </ul>
+                            </div>
+
+                            <div class="glass p-6 rounded-xl border-l-4 border-yellow-500 bg-yellow-900/5">
+                                <h3 class="!mt-0 text-yellow-500 flex items-center gap-2"><i data-lucide="triangle-alert" class="w-5 h-5"></i> 进阶：不可能三角</h3>
+                                <p class="text-zinc-300">一个区块链系统很难同时满足 <strong>去中心化 (Decentralization)</strong>、<strong>安全性 (Security)</strong> 和 <strong>可扩展性 (Scalability)</strong>。</p>
+                                <ul class="list-none pl-0 mt-2 text-sm text-zinc-400">
+                                    <li>• 比特币：去中心化+安全，牺牲速度。</li>
+                                    <li>• Solana：速度+安全，牺牲部分去中心化。</li>
+                                    <li>• <strong>Layer 2 解决方案：</strong> 正是为了打破这一僵局而生，在保证安全的前提下提升速度。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="c-contract" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-indigo-400 flex items-center gap-3">
+                            <span class="text-white/20">03</span> 智能合约
+                        </h2>
+                        <div class="glass p-6 rounded-xl mb-6">
+                            <strong class="text-xl text-white block mb-2">Code is Law (代码即法律)</strong>
+                            <p class="mb-0">部署在区块链上的自动化执行代码。当满足预设条件时（如时间到达、转账完成），代码自动执行且不可篡改、不可撤回。</p>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h3 class="text-indigo-300">技术基础</h3>
+                                <ul>
+                                    <li><strong>编程语言：</strong> Solidity (以太坊主流)、Rust (Solana)、Move。</li>
+                                    <li><strong>虚拟机 (EVM)：</strong> 为合约提供隔离的执行环境，确保安全性。</li>
+                                </ul>
+                                <h3 class="text-indigo-300">应用场景</h3>
+                                <ul>
+                                    <li><strong>金融：</strong> DeFi 借贷、交易、稳定币。</li>
+                                    <li><strong>数字资产：</strong> NFT 铸造、游戏道具。</li>
+                                    <li><strong>供应链：</strong> 商品溯源、自动结算。</li>
+                                    <li><strong>DAO：</strong> 自动化社区投票与资金管理。</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="bg-white/5 p-4 rounded-xl border border-white/10">
+                                    <strong class="text-purple-400 block mb-1">⛽ 补充知识：Gas 费</strong>
+                                    <p class="text-sm">执行每一行合约代码都需要消耗计算资源。用户支付的费用叫 Gas。就像开车烧油，链上操作需要烧 ETH。网络拥堵时 Gas 会飙升。</p>
+                                </div>
+                                <div class="bg-white/5 p-4 rounded-xl border border-red-500/20">
+                                    <strong class="text-red-400 block mb-1">⚠️ 风险点</strong>
+                                    <p class="text-sm">代码若有漏洞（如重入攻击、整数溢出），可能被黑客利用盗取资产（如 The DAO 事件）。代码审计至关重要。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="c-nft" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-pink-400 flex items-center gap-3">
+                            <span class="text-white/20">04</span> NFT 非同质化代币
+                        </h2>
+                        <p class="text-lg text-zinc-300 mb-6">基于区块链的非同质化数字资产。每个NFT拥有唯一标识和元数据，不可复制、不可分割。</p>
+
+                        <h3 class="text-pink-300">技术标准与铸造</h3>
+                        <div class="grid md:grid-cols-3 gap-4 mb-6">
+                            <div class="glass p-4 rounded-lg">
+                                <strong class="text-white block mb-1">ERC-721</strong>
+                                <span class="text-sm">最主流标准。每个Token独一无二。适用于艺术品、PFP头像。</span>
+                            </div>
+                            <div class="glass p-4 rounded-lg">
+                                <strong class="text-white block mb-1">ERC-1155</strong>
+                                <span class="text-sm">多代币标准。支持批量铸造。适用于游戏道具（如100把相同的剑）。</span>
+                            </div>
+                            <div class="glass p-4 rounded-lg">
+                                <strong class="text-white block mb-1">铸造流程</strong>
+                                <span class="text-sm">上传内容至IPFS -> 调用合约写入哈希值 -> 生成唯一Token -> 记录所有权。</span>
+                            </div>
+                        </div>
+
+                        <h3 class="text-pink-300">应用领域 & 价值</h3>
+                        <ul class="grid md:grid-cols-2 gap-x-8 gap-y-2">
+                            <li>🎨 <strong>数字艺术：</strong>版权确权（如Beeple）。</li>
+                            <li>🎮 <strong>游戏：</strong>道具所有权，可跨游戏交易（GameFi）。</li>
+                            <li>🎵 <strong>版权保护：</strong>音乐/文学版权收益自动分配。</li>
+                            <li>🌍 <strong>元宇宙：</strong>虚拟土地、Avatar形象。</li>
+                            <li>🎫 <strong>票务：</strong>防伪门票、粉丝会员卡（如特朗普NFT）。</li>
+                        </ul>
+                        <div class="mt-4 p-4 bg-pink-500/10 rounded-lg border border-pink-500/20 text-sm">
+                            <strong>价值逻辑：</strong> 稀缺性 + 创作者IP + 社群共识 + 实用权益（如DAO门票）。
+                        </div>
+                    </section>
+
+                    <section id="c-defi" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-green-400 flex items-center gap-3">
+                            <span class="text-white/20">05</span> DeFi 去中心化金融
+                        </h2>
+                        <p class="text-zinc-300 mb-6">替代传统中介（银行/券商），实现金融服务的无许可、透明和普惠。交易记录全链上可查。</p>
+
+                        <h3 class="text-green-300">核心协议类型</h3>
+                        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                            <div class="glass p-4 rounded-xl">
+                                <strong class="text-white block">借贷协议</strong>
+                                <span class="text-sm text-zinc-400">超额抵押借贷。如 Aave, Compound。</span>
+                            </div>
+                            <div class="glass p-4 rounded-xl">
+                                <strong class="text-white block">DEX (交易所)</strong>
+                                <span class="text-sm text-zinc-400">AMM 自动做市商机制。如 Uniswap, Curve。</span>
+                            </div>
+                            <div class="glass p-4 rounded-xl">
+                                <strong class="text-white block">流动性挖矿</strong>
+                                <span class="text-sm text-zinc-400">提供资金赚取代币奖励。</span>
+                            </div>
+                            <div class="glass p-4 rounded-xl">
+                                <strong class="text-white block">稳定币</strong>
+                                <span class="text-sm text-zinc-400">法币抵押(USDC) / 算法稳定币 / 超额抵押(DAI)。</span>
+                            </div>
+                            <div class="glass p-4 rounded-xl">
+                                <strong class="text-white block">衍生品</strong>
+                                <span class="text-sm text-zinc-400">链上期货、期权。如 dYdX, GMX。</span>
+                            </div>
+                            <div class="glass p-4 rounded-xl">
+                                <strong class="text-white block">保险</strong>
+                                <span class="text-sm text-zinc-400">保障合约漏洞风险。如 Nexus Mutual。</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <div class="flex-1">
+                                <h3 class="text-green-300">层级结构</h3>
+                                <ul class="text-sm space-y-1">
+                                    <li><strong>L1 公链：</strong> 以太坊, Solana (结算层)。</li>
+                                    <li><strong>L2 协议：</strong> Uniswap, Aave (服务层)。</li>
+                                    <li><strong>L3 应用：</strong> 1inch, Zapper (聚合层)。</li>
+                                </ul>
+                            </div>
+                            <div class="flex-1 border-l border-white/10 pl-6">
+                                <h3 class="text-red-400">主要风险</h3>
+                                <ul class="text-sm space-y-1">
+                                    <li><strong>智能合约风险：</strong> 代码漏洞被攻击。</li>
+                                    <li><strong>无常损失：</strong> 做市时币价波动导致的损失。</li>
+                                    <li><strong>清算风险：</strong> 抵押品跌破清算线被强平。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="c-ai" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-purple-400 flex items-center gap-3">
+                            <span class="text-white/20">06</span> AI + Web3 融合
+                        </h2>
+                        <div class="bg-purple-900/10 p-6 rounded-xl border border-purple-500/20 mb-6">
+                            <strong class="text-purple-300 block text-lg mb-2">融合逻辑</strong>
+                            <p class="text-zinc-300 mb-0">
+                                <strong>AI 提供生产力 (效率)：</strong> 优化共识算法、审计代码、量化交易。<br>
+                                <strong>Web3 提供生产关系 (确权)：</strong> 解决 AI 数据隐私、模型垄断和 AIGC 版权问题。
+                            </p>
+                        </div>
+
+                        <h3 class="text-purple-300">典型应用案例</h3>
+                        <ul class="space-y-4">
+                            <li class="glass p-4 rounded-xl">
+                                <strong class="text-white">去中心化算力网络 (Render / RNDR)</strong>
+                                <p class="text-sm text-zinc-400 mt-1">分布式 GPU 网络。为 AI 模型训练提供低成本算力（比中心化云便宜70%）。</p>
+                            </li>
+                            <li class="glass p-4 rounded-xl">
+                                <strong class="text-white">AI 驱动的 DAO (Fetch.ai)</strong>
+                                <p class="text-sm text-zinc-400 mt-1">AI 智能体拥有独立钱包，可自主分析提案、执行交易、分配任务。</p>
+                            </li>
+                            <li class="glass p-4 rounded-xl">
+                                <strong class="text-white">数据确权与共享 (Ocean Protocol)</strong>
+                                <p class="text-sm text-zinc-400 mt-1">用户将数据代币化出售给 AI 训练，通过区块链加密传输，保护隐私并获利。</p>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section id="c-rwa" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-teal-400 flex items-center gap-3">
+                            <span class="text-white/20">07</span> RWA 现实资产代币化
+                        </h2>
+                        <p class="text-lg text-zinc-300 mb-6">将房地产、艺术品、大宗商品、国债等映射为链上代币。实现资产数字化、碎片化和全球交易。</p>
+
+                        <h3 class="text-teal-300">技术实现路径</h3>
+                        <div class="flex flex-col md:flex-row gap-4 text-center text-sm mb-8">
+                            <div class="flex-1 bg-white/5 p-4 rounded-lg border border-white/10">
+                                <strong class="block text-white mb-2">1. 资产确权</strong>
+                                <span class="text-zinc-500">权威机构评估价值，上链存证。</span>
+                            </div>
+                            <div class="hidden md:flex items-center text-zinc-600">→</div>
+                            <div class="flex-1 bg-white/5 p-4 rounded-lg border border-white/10">
+                                <strong class="block text-white mb-2">2. 链下托管</strong>
+                                <span class="text-zinc-500">资产存入银行或信托机构。</span>
+                            </div>
+                            <div class="hidden md:flex items-center text-zinc-600">→</div>
+                            <div class="flex-1 bg-white/5 p-4 rounded-lg border border-white/10">
+                                <strong class="block text-white mb-2">3. 链上铸造</strong>
+                                <span class="text-zinc-500">发行对应 Token (如 ERC-3643)。</span>
+                            </div>
+                            <div class="hidden md:flex items-center text-zinc-600">→</div>
+                            <div class="flex-1 bg-white/5 p-4 rounded-lg border border-white/10">
+                                <strong class="block text-white mb-2">4. 预言机验证</strong>
+                                <span class="text-zinc-500">Chainlink 实时同步资产状态。</span>
+                            </div>
+                        </div>
+
+                        <div class="glass p-5 rounded-xl border-l-4 border-blue-500 bg-blue-900/5 mb-6">
+                            <strong class="text-blue-400 block mb-1">📡 补充知识：预言机 (Oracle)</strong>
+                            <p class="text-sm text-zinc-300">智能合约无法主动获取“链下”数据（如天气、股价）。预言机就是区块链的“中间人”，负责将现实世界的真实数据安全喂给合约。没有它，RWA 无法运行。</p>
+                        </div>
+
+                        <h3 class="text-teal-300">案例：RealT (房地产)</h3>
+                        <div class="glass p-6 rounded-xl">
+                            <p class="text-zinc-300 mb-0">将美国房产代币化，每枚代币定价通常低至 <strong>50 美元</strong>。用户购买代币即持有对应比例房产所有权，并每日通过 USDC 获得租金收益。极大降低了跨境投资门槛。</p>
+                        </div>
+                    </section>
+
+                </article>
+            </div>
+        </main>
+
+        <script>
+            lucide.createIcons();
+
+            // 侧边栏激活逻辑
+            function setActive(el) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active', 'text-white');
+                    item.classList.add('text-zinc-400');
+                });
+                el.classList.add('active', 'text-white');
+                el.classList.remove('text-zinc-400');
+            }
+        </script>
+    </div>
+
+<div id="view-ecosystem" class="page-view">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16 flex items-center px-6">
+            <div class="font-bold text-xl text-zinc-500 flex items-center gap-2">
+                <i data-lucide="layout-grid" class="w-6 h-6 text-t-pink"></i> 生态全景
+            </div>
+            <button class="ml-auto text-sm text-zinc-500 hover:text-white flex items-center gap-2">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+            </button>
+        </nav>
+
+        <main class="pt-24 pb-20 container mx-auto px-4">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <aside class="lg:w-1/4">
+                    <div class="sticky top-24 glass rounded-xl p-5 border border-white/5 h-fit max-h-[80vh] overflow-y-auto custom-scroll">
+                        <div class="flex items-center gap-2 mb-6 text-t-pink">
+                            <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                            <h3 class="font-bold text-lg text-t-pink !m-0">生态目录</h3>
+                        </div>
+                        <nav class="space-y-1 flex flex-col">
+                            <a href="#eco-exchanges" class="nav-item active px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">1. 交易所 (CEX/DEX)</a>
+                            <a href="#eco-comparison" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">2. 核心功能对比表</a>
+                            <a href="#eco-meme" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">3. Meme 文化与代币</a>
+                            <a href="#eco-trump" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">4. 特朗普家族 Web3</a>
+                            <a href="#eco-defi" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">5. DeFi 生态 (质押/挖矿)</a>
+                            <a href="#eco-gamefi" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">6. 链游与空投生态</a>
+                        </nav>
+                        <div class="mt-8 pt-6 border-t border-white/10">
+                            <button onclick="switchView('home')" class="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors w-full">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <article class="lg:w-3/4 space-y-24">
+                    
+                    <section id="eco-exchanges" class="scroll-mt-28">
+                        <h2 class="text-3xl font-bold mb-6 text-primary flex items-center gap-3">
+                            <span class="text-white/20">01</span> 交易所板块
+                        </h2>
+                        
+                        <div class="mb-16">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="p-2 bg-blue-500/20 rounded-lg"><i data-lucide="building-2" class="w-5 h-5 text-blue-400"></i></div>
+                                <div>
+                                    <h3 class="text-xl font-bold text-white mb-0">中心化交易所 (CEX)</h3>
+                                    <p class="text-xs text-zinc-500">Centralized Exchange</p>
+                                </div>
+                            </div>
+
+                            <div class="grid md:grid-cols-2 gap-4 mb-6">
+                                <div class="bg-blue-900/10 p-4 rounded-lg border border-blue-500/20">
+                                    <strong class="text-blue-300 block mb-2 text-sm uppercase tracking-wider">💡 小白通俗理解</strong>
+                                    <p class="text-sm text-zinc-300">CEX 就像**“银行”**。你把资产存入平台账户，平台给你记账。你可以用银行卡买币，忘了密码可以找客服。操作简单，但资产控制权在平台手里。</p>
+                                </div>
+                                <div class="glass p-4 rounded-lg">
+                                    <strong class="text-zinc-300 block mb-2 text-sm uppercase tracking-wider">⚙️ 专业机制解析</strong>
+                                    <p class="text-sm text-zinc-400">
+                                        采用传统金融的 <span class="pro-term">订单簿 (Order Book)</span> 模式。由平台的高性能撮合引擎匹配买单和卖单。
+                                        <br><strong>特点：</strong> 高并发 TPS（每秒处理数千笔），支持限价单/止损单等复杂指令，需严格遵守 KYC/AML 合规要求。
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div class="glass p-5 rounded-xl border-l-4 border-yellow-500 hover:bg-white/5 transition group">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Binance (币安)</strong>
+                                        <a href="https://www.binance.com" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">访问官网 <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2"><strong>2017年成立。</strong> 全球交易量最大，拥有最全的现货/衍生品市场。旗下拥有 BSC 公链生态。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-l-4 border-blue-500 hover:bg-white/5 transition group">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Coinbase</strong>
+                                        <a href="https://www.coinbase.com" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">访问官网 <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2"><strong>2012年成立，美国纳斯达克上市。</strong> 合规性极强，主要面向北美和欧洲用户，受 SEC 严格监管。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-l-4 border-purple-500 hover:bg-white/5 transition group">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Kraken</strong>
+                                        <a href="https://www.kraken.com" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">访问官网 <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2"><strong>2011年成立老牌平台。</strong> 以极高的安全记录著称，2024年完成欧盟 CASP 认证。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-l-4 border-white hover:bg-white/5 transition group">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">OKX (欧易)</strong>
+                                        <a href="https://www.okx.com" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">访问官网 <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2"><strong>2017年成立。</strong> 以衍生品（永续合约/期权）交易深度见长，Web3 钱包体验业内领先。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="p-2 bg-pink-500/20 rounded-lg"><i data-lucide="arrow-left-right" class="w-5 h-5 text-pink-400"></i></div>
+                                <div>
+                                    <h3 class="text-xl font-bold text-white mb-0">去中心化交易所 (DEX)</h3>
+                                    <p class="text-xs text-zinc-500">Decentralized Exchange</p>
+                                </div>
+                            </div>
+
+                            <div class="grid md:grid-cols-2 gap-4 mb-6">
+                                <div class="bg-pink-900/10 p-4 rounded-lg border border-pink-500/20">
+                                    <strong class="text-pink-300 block mb-2 text-sm uppercase tracking-wider">🤖 小白通俗理解</strong>
+                                    <p class="text-sm text-zinc-300">DEX 就像**“自动贩卖机”**。你不需要注册，直接连接钱包，一手交钱一手交货。没人能冻结你的账户，但如果弄丢了私钥，神仙也救不了你。</p>
+                                </div>
+                                <div class="glass p-4 rounded-lg">
+                                    <strong class="text-zinc-300 block mb-2 text-sm uppercase tracking-wider">⚙️ 专业机制解析</strong>
+                                    <p class="text-sm text-zinc-400">
+                                        基于智能合约运行，主流采用 <span class="pro-term">AMM (自动做市商)</span> 机制（如恒定乘积公式 x*y=k）。
+                                        <br><strong>特点：</strong> 抗审查、无许可（Permissionless）、自托管（Self-custody）。
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div class="glass p-5 rounded-xl border-t-4 border-pink-500 hover:bg-white/5 transition">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Uniswap</strong>
+                                        <a href="https://app.uniswap.org" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">Launch App <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400"><strong>2018年上线。</strong> 以太坊生态霸主。V3 版本引入“集中流动性”，大幅提升资金利用率。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-t-4 border-red-500 hover:bg-white/5 transition">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Curve</strong>
+                                        <a href="https://curve.fi" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">Launch App <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400"><strong>2020年上线。</strong> 专注稳定币（如 USDT/USDC）兑换。采用恒定和公式，实现极低滑点。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-t-4 border-indigo-500 hover:bg-white/5 transition">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Raydium</strong>
+                                        <a href="https://raydium.io" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">Launch App <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400"><strong>Solana 头部平台。</strong> 结合 AMM 和链上订单簿，利用 Solana 的高 TPS 实现毫秒级撮合。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-t-4 border-blue-400 hover:bg-white/5 transition">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">GMX</strong>
+                                        <a href="https://gmx.io" target="_blank" class="external-link text-xs bg-white/10 px-2 py-1 rounded flex items-center gap-1 hover:bg-white/20 transition">Launch App <i data-lucide="external-link" class="link-icon w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400"><strong>Arbitrum 生态。</strong> 专注永续合约交易。采用 Oracle 喂价机制，实现“零滑点”交易。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 flex items-start gap-3 p-4 bg-zinc-900/50 border border-zinc-700/50 rounded-lg text-sm text-zinc-500">
+                            <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                            <span>
+                                <strong>免责声明：</strong> 以上列表仅列举了各赛道具有代表性的头部平台用于科普，<strong>绝非市场全貌</strong>。Web3 行业包含数百个交易平台，请用户在选择时务必做好背景调查 (DYOR)，注意资金安全。
+                            </span>
+                        </div>
+                    </section>
+
+                    <section id="eco-comparison" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-blue-400 flex items-center gap-3">
+                            <span class="text-white/20">02</span> 核心功能对比
+                        </h2>
+                        
+                        <div class="overflow-x-auto rounded-xl border border-white/10 mb-8">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-white/5">
+                                    <tr>
+                                        <th class="p-4 w-1/4">对比维度</th>
+                                        <th class="p-4 w-1/3 text-white">中心化交易所 (CEX)</th>
+                                        <th class="p-4 w-1/3 text-white">去中心化交易所 (DEX)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5 text-zinc-300">
+                                    <tr>
+                                        <td class="p-4 text-zinc-500 font-bold">交易机制</td>
+                                        <td><strong>订单簿 (Order Book)</strong><br><span class="text-xs text-zinc-500">由中心化服务器匹配买卖单。</span></td>
+                                        <td><strong>AMM (自动做市商)</strong><br><span class="text-xs text-zinc-500">通过智能合约与资金池交互。</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-4 text-zinc-500 font-bold">资产托管</td>
+                                        <td><strong>平台托管 (Custodial)</strong><br><span class="text-xs text-zinc-500">私钥在平台手里，风险在于平台跑路。</span></td>
+                                        <td><strong>用户自控 (Self-custody)</strong><br><span class="text-xs text-zinc-500">私钥在用户手里，完全掌握所有权。</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-4 text-zinc-500 font-bold">合规性 (KYC)</td>
+                                        <td><strong>必须认证</strong><br><span class="text-xs text-zinc-500">需上传身份证、人脸识别。</span></td>
+                                        <td><strong>通常无需</strong><br><span class="text-xs text-zinc-500">连接钱包即可交易，保护隐私。</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-4 text-zinc-500 font-bold">上币速度</td>
+                                        <td><strong>较慢 (需审核)</strong><br><span class="text-xs text-zinc-500">通常只上大市值的币，较安全。</span></td>
+                                        <td><strong>无需许可 (Permissionless)</strong><br><span class="text-xs text-zinc-500">任何人都可发币，包含大量诈骗币。</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="glass p-6 rounded-xl border-l-4 border-green-500 bg-green-900/10">
+                            <h3 class="text-lg font-bold text-green-400 mb-4">🌳 新手决策指南</h3>
+                            <div class="space-y-4 text-sm text-zinc-300">
+                                <div class="flex items-center gap-3">
+                                    <span class="bg-white/10 px-2 py-1 rounded text-white font-mono">场景 A</span>
+                                    <span>我是完全新手，想用人民币/美元买比特币。</span>
+                                    <span class="text-green-400 font-bold">→ 推荐 CEX (Binance/Coinbase)</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="bg-white/10 px-2 py-1 rounded text-white font-mono">场景 B</span>
+                                    <span>我想买刚出的 Meme 土狗币，大所还没上。</span>
+                                    <span class="text-green-400 font-bold">→ 必须 DEX (Uniswap)</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="bg-white/10 px-2 py-1 rounded text-white font-mono">场景 C</span>
+                                    <span>我有大额资金，想长期持有不动。</span>
+                                    <span class="text-green-400 font-bold">→ 提现到硬件冷钱包 (最安全)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="eco-meme" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-pink-400 flex items-center gap-3">
+                            <span class="text-white/20">03</span> Meme 文化与代币
+                        </h2>
+                        
+                        <div class="grid md:grid-cols-2 gap-4 mb-8">
+                            <div class="bg-pink-900/10 p-4 rounded-lg border border-pink-500/20">
+                                <strong class="text-pink-300 block mb-1">💡 小白解读</strong>
+                                <p class="text-sm text-zinc-300">就像互联网上的表情包。如果大家都用这个表情包，它就火了。Meme 币就是把这种“共识”和“注意力”变成了资产。没有技术创新，全靠“信仰”。</p>
+                            </div>
+                            <div class="glass p-4 rounded-lg">
+                                <strong class="text-zinc-300 block mb-1">⚙️ 专业逻辑</strong>
+                                <p class="text-sm text-zinc-400">依托 <span class="pro-term">公平发射 (Fair Launch)</span> 和社区自治。价格波动与社交媒体声量（如 Twitter 趋势）高度相关。本质是注意力的金融化。</p>
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4 mb-8">
+                            <div class="glass p-5 rounded-xl border-t-2 border-yellow-500">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="text-3xl">🐶</div>
+                                    <div><h4 class="font-bold text-yellow-500 text-lg">Dogecoin (DOGE)</h4><span class="text-xs text-zinc-500">2013年 · 鼻祖</span></div>
+                                </div>
+                                <p class="text-sm text-zinc-400"><strong>起源：</strong> 2013年由 Billy Markus 创建，初衷是讽刺投机。<br><strong>发展：</strong> 2021年马斯克多次喊单，成为全球前十大加密货币。主要用于支付打赏。</p>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-t-2 border-red-400">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="text-3xl">🐕</div>
+                                    <div><h4 class="font-bold text-red-400 text-lg">Shiba Inu (SHIB)</h4><span class="text-xs text-zinc-500">2020年 · 杀手</span></div>
+                                </div>
+                                <p class="text-sm text-zinc-400"><strong>起源：</strong> 匿名者 Ryoshi 创建，自称“Doge 杀手”。<br><strong>机制：</strong> 将 50% 代币打给 V神（已销毁），创造了通缩叙事。拥有 Shibarium Layer2 生态。</p>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-t-2 border-green-500">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="text-3xl">🐸</div>
+                                    <div><h4 class="font-bold text-green-500 text-lg">Pepe (PEPE)</h4><span class="text-xs text-zinc-500">2023年 · 纯粹</span></div>
+                                </div>
+                                <p class="text-sm text-zinc-400"><strong>起源：</strong> 基于经典的“悲伤蛙”表情包。<br><strong>特点：</strong> 无预挖、无税、燃烧 LP 权限。纯粹的社区情绪共识，展现了惊人的病毒传播力。</p>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-t-2 border-blue-500">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="text-3xl">🧢</div>
+                                    <div><h4 class="font-bold text-blue-400 text-lg">TRUMP (MAGA)</h4><span class="text-xs text-zinc-500">2024年 · 政治</span></div>
+                                </div>
+                                <p class="text-sm text-zinc-400"><strong>起源：</strong> PolitiFi（政治金融）代表，发行于 Solana 等链。<br><strong>特点：</strong> 价格与美国大选选情强绑定，非官方发行。投机性极高。</p>
+                            </div>
+                        </div>
+
+                        <div class="mb-8 flex items-start gap-3 p-3 rounded-lg text-xs text-zinc-500 bg-white/5 border border-white/5">
+                            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                            <span><strong>注意：</strong> 以上仅为知名 Meme 币案例。链上每天会诞生数千个新 Meme 币，绝大多数是毫无价值的“空气币”或诈骗盘，请谨慎辨别。</span>
+                        </div>
+
+                        <div class="bg-red-900/10 border border-red-500/30 p-6 rounded-xl">
+                            <h3 class="text-lg font-bold text-red-500 mb-4 flex items-center gap-2"><i data-lucide="skull"></i> 投资风险提示 (必读)</h3>
+                            <ul class="space-y-3 text-sm text-red-200">
+                                <li><strong>1. 高投机性 (泡沫风险)：</strong> 99% 的 Meme 币最终归零。无基本面支撑。</li>
+                                <li><strong>2. 庄家控盘 (PVP 游戏)：</strong> 流通量小，早期买入者（内幕人士）赚的是晚期接盘侠的钱。</li>
+                                <li><strong>3. Rug Pull (跑路)：</strong> 警惕项目方突然撤走流动性池，导致你的币无法卖出（变成貔貅）。</li>
+                                <li><strong>4. 监管风险：</strong> 美国 SEC 可能将部分代币认定为未注册证券。</li>
+                            </ul>
+                        </div>
+                    </section>
+
+                    <section id="eco-trump" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-purple-400 flex items-center gap-3">
+                            <span class="text-white/20">04</span> 特朗普家族 Web3
+                        </h2>
+                        <p class="text-zinc-300 mb-8">特朗普是首位深度涉足 Web3 的美国总统。其家族将NFT营销、RWA实业与政治影响力进行了深度绑定。</p>
+
+                        <div class="relative pl-8 space-y-10 border-l-2 border-white/10 ml-4">
+                            <div class="relative">
+                                <span class="absolute -left-[39px] top-1 w-5 h-5 rounded-full bg-bg border-4 border-blue-500"></span>
+                                <div class="text-blue-400 font-bold mb-2">2022.12：首个 NFT 系列发行</div>
+                                <div class="glass p-5 rounded-lg">
+                                    <p class="text-sm text-zinc-300 mb-2">
+                                        发行 45,000 张数字交易卡 (基于 Polygon 链)，单价 <strong>$99</strong>。
+                                        <br>权益：购买 45 张可获得“与特朗普共进晚餐”的门票。
+                                    </p>
+                                    <div class="text-xs text-zinc-500 p-2 bg-white/5 rounded"><strong>结果：</strong> 24小时售罄，销售额约 445 万美元。验证了超级 IP 的变现能力。</div>
+                                </div>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute -left-[39px] top-1 w-5 h-5 rounded-full bg-bg border-4 border-red-500"></span>
+                                <div class="text-red-400 font-bold mb-2">2024.05：拥抱加密选民</div>
+                                <div class="glass p-5 rounded-lg">
+                                    <p class="text-sm text-zinc-300 mb-2">
+                                        成为首位公开接受比特币、以太坊作为竞选捐款的总统候选人。
+                                        <br>在纳什维尔比特币大会发表演讲，承诺当选后建立<strong>“国家比特币储备”</strong>。
+                                    </p>
+                                    <div class="text-xs text-zinc-500 p-2 bg-white/5 rounded"><strong>逻辑：</strong> 利用 Web3 “去中心化”的口号争取 18-35 岁年轻选票。</div>
+                                </div>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute -left-[39px] top-1 w-5 h-5 rounded-full bg-bg border-4 border-purple-500"></span>
+                                <div class="text-purple-400 font-bold mb-2">2025 (Now)：家族全员入局</div>
+                                <div class="glass p-5 rounded-lg">
+                                    <ul class="text-sm text-zinc-300 space-y-3">
+                                        <li class="flex gap-2">
+                                            <span class="text-purple-400">•</span>
+                                            <span><strong>World Liberty Financial (WLFI):</strong> 家族主导的 DeFi 借贷项目，试图建立抗审查的金融平台。</span>
+                                        </li>
+                                        <li class="flex gap-2">
+                                            <span class="text-purple-400">•</span>
+                                            <span><strong>Trump Estate RWA:</strong> 计划将旗下高尔夫球场等实体资产代币化，推行 RWA 战略。</span>
+                                        </li>
+                                        <li class="flex gap-2">
+                                            <span class="text-purple-400">•</span>
+                                            <span><strong>Ivanka NFT:</strong> 推出关注女性艺术市场的 NFT 平台。</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 p-5 bg-purple-900/10 rounded-xl border border-purple-500/20">
+                            <strong class="text-purple-300 block mb-2">💡 深度分析：背后的市场逻辑</strong>
+                            <p class="text-sm text-zinc-400 mb-0">
+                                特朗普家族将政治影响力变现，同时利用 Web3 资产**抗审查、跨境流通**的特性进行资产配置。但这同时也面临着“虚假福利”指控和监管机构（SEC）的严格审查争议。
+                            </p>
+                        </div>
+                    </section>
+
+                    <section id="eco-defi" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-8 text-accent flex items-center gap-3">
+                            <span class="text-white/20">05</span> DeFi 生态 (含质押、挖矿)
+                        </h2>
+
+                        <div class="mb-12">
+                            <h3 class="text-2xl font-bold text-white mb-4 border-l-4 border-accent pl-4">（一）质押：Web3世界的“智能存款”</h3>
+                            
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">1. 核心定义与解读</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4 w-1/6">视角</th><th class="p-4">具体内容</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr><td class="p-4 font-bold text-white">专业定义</td><td>质押（Staking）是指用户将加密货币锁定在区块链网络或智能合约中，为网络安全（如POS共识机制的节点验证）或协议运行提供支持，从而获得额外代币奖励的行为，本质是“以资产换收益”的去中心化金融模式。</td></tr>
+                                            <tr><td class="p-4 font-bold text-white">小白解读</td><td>就像把钱存进银行拿利息，但更灵活、更透明：你把比特币、以太坊这些币“锁”在一个安全的“智能保险柜”（区块链/合约）里，帮网络做“安全验证”工作，网络会给你发新币当“工资”，锁的时间越长、数量越多，工资可能越高。</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">2. 核心分类（附场景举例）</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left min-w-[700px]">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4">分类</th><th class="p-4">专业解释</th><th class="p-4">小白理解</th><th class="p-4">典型案例</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr>
+                                                <td class="p-4 font-bold text-accent">流动性质押 (Liquid Staking)</td>
+                                                <td class="p-4">质押后用户获得“质押凭证代币”（如质押ETH获stETH），可随时用凭证币在DeFi协议中交易、借贷，不影响资金流动性。</td>
+                                                <td class="p-4">存银行后银行给你一张“存单”，这张存单还能当钱花（比如用存单买东西、借小额贷款），钱还在生利息。</td>
+                                                <td class="p-4">Lido：质押ETH后获stETH，stETH可在Uniswap兑换、在Aave借贷，年化收益约4%-5%。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-accent">非流动性质押 (Non-Liquid)</td>
+                                                <td class="p-4">质押后代币需锁定固定期限（如以太坊锁仓27天），解锁前无法动用，只能等待到期后取回本金+收益。</td>
+                                                <td class="p-4">存银行的“定期存款”：钱存进去后不能随便取，必须等到期（比如3个月、1年），才能拿本金+利息。</td>
+                                                <td class="p-4">以太坊官方POS质押：质押32枚ETH成为验证节点，锁仓期约27天，年化收益3%-4%。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-accent">节点质押 vs 委托质押</td>
+                                                <td class="p-4">节点质押：用户自己运行节点（需技术+资金门槛）；委托质押：用户将币委托给专业节点运营商，支付少量手续费（1%-5%），无需自己维护。</td>
+                                                <td class="p-4">自己开一家“验证小店”（节点质押）：需要懂技术、有启动资金；找“代运营小店”（委托质押）：把钱交给专业团队，他们帮你运营，赚了钱分他们一点手续费。</td>
+                                                <td class="p-4">币安Staking：用户委托质押BNB，平台代运营节点，用户净年化约2%-8%（扣10%手续费）。</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">3. 质押的核心逻辑（流程图解）</h4>
+                                <div class="bg-white/5 p-6 rounded-xl border border-white/10 overflow-x-auto">
+                                    <div class="flex flex-col md:flex-row items-center gap-4 text-sm min-w-max text-zinc-300">
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">用户拥有加密货币<br>(如ETH)</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">选择质押方式<br>(流动/非流动)</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">将币转入对应<br>质押合约/节点</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">网络验证节点使用<br>你的币参与区块验证</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-accent/10 border border-accent/30 rounded-lg text-center font-bold text-accent">网络生成奖励代币<br>(新ETH/平台币)</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">用户获得奖励<br>(每日/每周发放)</div>
+                                    </div>
+                                    <p class="mt-4 text-xs text-zinc-500 text-center">👉 最终：流动质押可用凭证币自由操作；非流动质押需等待到期解锁本金+收益。</p>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">4. 新手参与步骤（以Lido流动质押ETH为例）</h4>
+                                <div class="glass p-6 rounded-xl border-l-4 border-blue-500">
+                                    <ol class="list-decimal list-inside space-y-3 text-sm text-zinc-300">
+                                        <li><strong>准备工作</strong>：拥有MetaMask钱包，里面有ETH（至少0.01 ETH，含Gas费）；</li>
+                                        <li><strong>访问平台</strong>：打开Lido官网（https://lido.fi/），点击“Connect Wallet”连接MetaMask；</li>
+                                        <li><strong>输入金额</strong>：在“Stake ETH”栏输入要质押的ETH数量（如0.1 ETH），系统显示可获得的stETH数量（1:1锚定，随收益增长）；</li>
+                                        <li><strong>确认交易</strong>：点击“Stake”，钱包弹出交易确认（显示Gas费），输入密码完成交易；</li>
+                                        <li><strong>查看收益</strong>：质押成功后，钱包会收到stETH，stETH的数量会每天自动增加（对应收益），可随时在Uniswap兑换成ETH或其他币。</li>
+                                    </ol>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <div class="bg-red-900/10 border border-red-500/30 p-6 rounded-xl">
+                                    <h4 class="text-red-500 font-bold mb-3 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> 必看避坑指南</h4>
+                                    <ul class="space-y-2 text-sm text-red-200 list-disc list-inside">
+                                        <li><strong>锁仓风险</strong>：非流动质押解锁期长（如以太坊27天），期间币价暴跌可能亏损；</li>
+                                        <li><strong>凭证币风险</strong>：流动质押的凭证币（如stETH）可能与原币出现价格偏差（如极端行情下stETH=0.95 ETH）；</li>
+                                        <li><strong>平台风险</strong>：委托质押的平台（如小交易所）可能挪用资产，优先选Lido、Coinbase等头部平台；</li>
+                                        <li><strong>网络风险</strong>：POS网络遭受攻击可能导致质押收益受损（概率极低，以太坊等头部网络安全性高）。</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3">
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 质押后币价跌了，收益会抵消亏损吗？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：不一定。比如你质押1 ETH（价值1万），年化5%（年收益500），若币价跌20%（亏2000），收益无法覆盖亏损，质押只赚币，不保本。
+                                    </div>
+                                </details>
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 流动质押的stETH怎么换成现金？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：先在Uniswap把stETH换成ETH，再转到Binance等CEX卖出ETH换法币。
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+
+                        <div class="mb-12">
+                            <h3 class="text-2xl font-bold text-white mb-4 border-l-4 border-yellow-500 pl-4">（二）挖矿：Web3世界的“打工赚钱”</h3>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">1. 核心定义与解读</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4 w-1/6">视角</th><th class="p-4">具体内容</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr><td class="p-4 font-bold text-white">专业定义</td><td>挖矿是加密货币网络中“生成新币+验证交易”的过程，本质是通过算力（PoW）或资产（PoS/DeFi）为网络提供价值，从而获得代币奖励的行为，是加密货币的核心发行与共识机制。</td></tr>
+                                            <tr><td class="p-4 font-bold text-white">小白解读</td><td>就像现实中“打工赚钱”：有的是靠“体力”（PoW矿机算力），有的是靠“资产”（PoS质押/DeFi流动性），帮网络做“记账”“验证交易”的工作，网络给你发“工资”（新币）。</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">2. 核心分类（附场景举例）</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left min-w-[800px]">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4">分类</th><th class="p-4">专业解释</th><th class="p-4">小白理解</th><th class="p-4">参与门槛</th><th class="p-4">典型案例</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr>
+                                                <td class="p-4 font-bold text-yellow-500">PoW挖矿</td>
+                                                <td class="p-4">矿工通过矿机提供算力，竞争破解数学难题，第一个破解的矿工获得新币奖励+交易手续费。</td>
+                                                <td class="p-4">靠“电脑算力”打工：无数电脑猜数字，谁先猜中谁拿奖。</td>
+                                                <td class="p-4">高：需买专业矿机、付电费。</td>
+                                                <td class="p-4">比特币挖矿：个人几乎为0，需加入矿池。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-yellow-500">PoS质押挖矿</td>
+                                                <td class="p-4">用户质押代币成为验证节点，按质押比例分配奖励，无需算力。</td>
+                                                <td class="p-4">靠“存钱”打工：存钱当保证金，躺着赚工资。</td>
+                                                <td class="p-4">中：以太坊32 ETH或委托质押。</td>
+                                                <td class="p-4">以太坊POS挖矿：年化3%-4%。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-yellow-500">DeFi流动性挖矿</td>
+                                                <td class="p-4">向DEX交易对提供流动性，成为LP，赚取手续费和平台币。</td>
+                                                <td class="p-4">靠“做中间商”赚钱：放一笔买卖准备金，赚交易费和奖励币。</td>
+                                                <td class="p-4">低：10美元起，需两种币。</td>
+                                                <td class="p-4">Uniswap V3：赚手续费+UNI，年化5%-20%。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-yellow-500">链游内嵌挖矿</td>
+                                                <td class="p-4">在链游中完成任务获得代币或NFT，可变现。</td>
+                                                <td class="p-4">靠“玩游戏”赚钱：打怪、养宠物换现金。</td>
+                                                <td class="p-4">低-中：买入门NFT。</td>
+                                                <td class="p-4">Axie Infinity：对战赚SLP。</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">3. 流动性挖矿核心逻辑（小白图解）</h4>
+                                <div class="glass p-5 rounded-xl border border-white/10 text-center">
+                                    <p class="text-sm text-zinc-300 leading-8">
+                                        你（LP提供者）<i data-lucide="arrow-right" class="inline w-4 h-4 mx-2"></i> 
+                                        存入 ETH + USDT 到 Uniswap 流动性池 <i data-lucide="arrow-right" class="inline w-4 h-4 mx-2"></i> 
+                                        别人用你的池交易 <i data-lucide="arrow-right" class="inline w-4 h-4 mx-2"></i> 
+                                        <strong>你赚交易手续费（0.3%）</strong>
+                                        <br>
+                                        同时 Uniswap 给你发 UNI 奖励 <i data-lucide="arrow-right" class="inline w-4 h-4 mx-2"></i> 
+                                        你可随时赎回 ETH+USDT+手续费+UNI <i data-lucide="arrow-right" class="inline w-4 h-4 mx-2"></i> 
+                                        <strong>卖出 UNI/手续费换现金</strong>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">4. 新手参与步骤（以Uniswap流动性挖矿为例）</h4>
+                                <div class="glass p-6 rounded-xl border-l-4 border-yellow-500">
+                                    <ol class="list-decimal list-inside space-y-3 text-sm text-zinc-300">
+                                        <li><strong>准备工作</strong>：MetaMask钱包，里面有ETH和USDT（两种币价值相等，如各50美元）；</li>
+                                        <li><strong>连接平台</strong>：打开Uniswap官网（https://uniswap.org/），连接MetaMask，切换到以太坊主网；</li>
+                                        <li><strong>添加流动性</strong>：点击“Pool”→“Add Liquidity”，选择ETH/USDT交易对，输入ETH数量（如0.01 ETH），系统自动匹配USDT数量；</li>
+                                        <li><strong>授权代币</strong>：首次添加需点击“Approve USDT”，钱包确认授权（支付少量Gas费）；</li>
+                                        <li><strong>确认供给</strong>：点击“Supply”→“Confirm Supply”，钱包确认交易，完成流动性添加；</li>
+                                        <li><strong>领取收益</strong>：在“Your Liquidity”中查看收益（手续费+UNI），可随时点击“Remove”赎回资产+收益。</li>
+                                    </ol>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <div class="bg-red-900/10 border border-red-500/30 p-6 rounded-xl">
+                                    <h4 class="text-red-500 font-bold mb-3 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> 挖矿避坑 Top5</h4>
+                                    <ul class="space-y-2 text-sm text-red-200 list-disc list-inside">
+                                        <li><strong>无常损失风险（LP挖矿专属）</strong>：当交易对中两种币的价格波动大（如ETH涨50%），你赎回的资产总价值可能比存入时少，波动越大亏损越多；</li>
+                                        <li><strong>矿机骗局（PoW挖矿）</strong>：警惕“低价高算力矿机”“云挖矿骗局”（声称“100元起挖比特币，日赚100”），本质是传销；</li>
+                                        <li><strong>平台跑路风险（小矿池/小DEX）</strong>：小平台可能卷走用户质押的资产或流动性，优先选头部平台；</li>
+                                        <li><strong>奖励币崩盘风险</strong>：很多挖矿奖励的平台币（如小众DEX的代币）上市即暴跌，收益可能归零；</li>
+                                        <li><strong>Gas费风险</strong>：以太坊主网Gas费高，小额挖矿（如10美元）可能手续费超过收益，建议用BSC、Polygon等低Gas网络。</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3">
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 流动性挖矿的无常损失能避免吗？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：很难完全避免，但可选波动小的交易对（如USDC/USDT稳定币对），无常损失几乎为0，不过收益也较低（年化2%-5%）。
+                                    </div>
+                                </details>
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 云挖矿靠谱吗？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：90%的云挖矿是骗局。正规云挖矿门槛高（如比特币云挖矿需投入数万元），且收益不稳定，新手慎入。
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="eco-gamefi" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-8 text-indigo-400 flex items-center gap-3">
+                            <span class="text-white/20">06</span> 链游与空投生态
+                        </h2>
+
+                        <div class="mb-12">
+                            <h3 class="text-2xl font-bold text-white mb-4 border-l-4 border-indigo-500 pl-4">（一）链游：能“赚钱”的区块链游戏</h3>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">1. 核心定义与解读</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4 w-1/6">视角</th><th class="p-4">具体内容</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr><td class="p-4 font-bold text-white">专业定义</td><td>链游（GameFi/区块链游戏）是基于区块链技术开发的游戏，核心特征是游戏内资产（道具、角色、货币）以NFT或加密代币形式上链，用户拥有资产绝对所有权，可自由交易变现，同时融入“Play-to-Earn”（边玩边赚）经济模型。</td></tr>
+                                            <tr><td class="p-4 font-bold text-white">小白解读</td><td>就是能赚钱的游戏！和王者荣耀、英雄联盟不同：你在游戏里买的皮肤、养的宠物，都是“真正属于你”的（存在区块链上），可以卖给其他玩家换现金；而且玩游戏做任务，还能赚游戏专属币，也能换成现金。</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">2. 链游核心特征（对比传统游戏）</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left min-w-[700px]">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4">特征</th><th class="p-4">链游（如Axie Infinity）</th><th class="p-4">传统游戏（如王者荣耀）</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr><td class="p-4 font-bold text-indigo-400">资产所有权</td><td>游戏道具（NFT）、代币归用户所有，可自由交易（如Axie宠物可卖100-1000美元）</td><td>道具、皮肤归游戏公司所有，仅提供使用权，不能交易变现（如王者荣耀皮肤不能卖给他人）</td></tr>
+                                            <tr><td class="p-4 font-bold text-indigo-400">经济模型</td><td>Play-to-Earn（边玩边赚）：做任务赚代币/NFT，可变现</td><td>Play-for-Fun（纯娱乐）：花钱买皮肤，无实际收益（少数比赛奖金除外）</td></tr>
+                                            <tr><td class="p-4 font-bold text-indigo-400">数据存储</td><td>游戏数据存储在区块链上，透明不可篡改（如代币发行量、NFT交易记录可查）</td><td>数据存储在游戏公司服务器，公司可修改（如删除账号、调整道具属性）</td></tr>
+                                            <tr><td class="p-4 font-bold text-indigo-400">去中心化程度</td><td>部分去中心化（如经济模型由DAO治理，玩家投票决定规则）</td><td>完全中心化（游戏公司说了算，可随意停服、关服）</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">3. 链游核心分类（附场景举例）</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left min-w-[800px]">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4">分类</th><th class="p-4">核心玩法</th><th class="p-4">小白理解</th><th class="p-4">典型案例</th><th class="p-4">入门成本</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr>
+                                                <td class="p-4 font-bold text-indigo-400">Play-to-Earn (P2E)</td>
+                                                <td class="p-4">完成重复任务（打怪、养殖、采集）获得代币，核心是“赚币”，娱乐性较弱。</td>
+                                                <td class="p-4">游戏版“搬砖”：每天上线做固定任务，赚游戏币，换现金，适合想赚钱的用户。</td>
+                                                <td class="p-4">Axie Infinity：养殖Axie宠物对战，赚SLP代币；StepN：走路赚GMT代币。</td>
+                                                <td class="p-4">中：Axie需买3只初始宠物（约50-100美元）；StepN需买跑鞋NFT（约100美元）。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-indigo-400">元宇宙社交类</td>
+                                                <td class="p-4">构建虚拟世界，用户可购买土地NFT、建造建筑、社交互动，核心是“虚拟生活”。</td>
+                                                <td class="p-4">区块链版“模拟人生”：买地皮盖房子，开虚拟演唱会，地皮和房子能卖钱。</td>
+                                                <td class="p-4">Decentraland, The Sandbox。</td>
+                                                <td class="p-4">高：热门地块NFT价格昂贵。</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-12">
+                            <h3 class="text-2xl font-bold text-white mb-4 border-l-4 border-orange-500 pl-4">（二）空投：Web3项目给用户的“免费福利”</h3>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">1. 核心定义与解读</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4 w-1/6">视角</th><th class="p-4">具体内容</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr><td class="p-4 font-bold text-white">专业定义</td><td>空投（Airdrop）是Web3项目方将原生代币、NFT等数字资产，免费或低成本发放给特定用户群体的营销与用户激励手段，其发放规则、资产数量、领取条件均通过区块链智能合约公示，资产发放全程透明可追溯，核心目的是拉新获客、激活社区、扩大项目影响力。</td></tr>
+                                            <tr><td class="p-4 font-bold text-white">小白解读</td><td>就像现实中奶茶店开业免费送奶茶、电商平台新用户领优惠券，Web3项目为了让更多人知道它、用它，会免费给用户发“数字福利”——可能是新币、限量NFT，你只要满足条件（比如用过它的产品、持有某代币），就能领到，领到后还能直接卖钱或留着升值。</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">2. 核心分类（附场景举例）</h4>
+                                <div class="overflow-x-auto rounded-xl border border-white/10">
+                                    <table class="w-full text-sm text-left min-w-[800px]">
+                                        <thead class="bg-white/5 text-zinc-400"><tr><th class="p-4">分类维度</th><th class="p-4">具体类型</th><th class="p-4">专业解释</th><th class="p-4">小白理解</th><th class="p-4">典型案例</th></tr></thead>
+                                        <tbody class="divide-y divide-white/5 text-zinc-300">
+                                            <tr>
+                                                <td class="p-4 font-bold text-orange-400" rowspan="4">按获取条件</td>
+                                                <td class="p-4 font-bold">持仓快照空投</td>
+                                                <td class="p-4">项目方在指定时间点（快照时间）对全网用户钱包进行“拍照”，持有指定代币/NFT的用户可按持仓比例获得空投。</td>
+                                                <td class="p-4">奶茶店说“今天下午3点，凡是在本店买过奶茶的顾客，都能免费领一杯新品”，3点就是“快照时间”，买过奶茶就是“持仓条件”。</td>
+                                                <td class="p-4">Uniswap早期空投：2020年对曾在Uniswap交易过的用户，按交易次数/金额空投UNI代币，早期用户最高获数千美元奖励。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold">测试网交互空投</td>
+                                                <td class="p-4">项目上线主网前，邀请用户参与测试网体验（如转账、借贷、交易），完成指定任务的用户可在主网上线后获得空投。</td>
+                                                <td class="p-4">游戏公测：游戏上线前邀请玩家试玩，完成“通关3个关卡”“提交1个bug”的玩家，正式上线后能领绝版皮肤。</td>
+                                                <td class="p-4">zkSync测试网空投：用户在测试网完成转账、兑换等5个任务，主网上线后可领取ZK代币，部分用户获价值超万元的奖励。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold">社区贡献空投</td>
+                                                <td class="p-4">针对为项目做贡献的用户（如翻译文档、运营社群、创作内容、提案投票），按贡献值分级发放空投。</td>
+                                                <td class="p-4">品牌招募“志愿者”：帮品牌写文案、发朋友圈推广的人，根据贡献大小，给不同额度的优惠券。</td>
+                                                <td class="p-4">MakerDAO社区空投：为DAO提案投票、翻译治理文档的用户，定期获得MKR代币奖励，表彰社区贡献。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold">新用户注册空投</td>
+                                                <td class="p-4">项目为拉新设置的福利，新用户注册钱包并绑定项目账户，即可领取小额代币/NFT，无其他门槛。</td>
+                                                <td class="p-4">外卖平台新用户福利：新用户注册就送5元无门槛红包，直接抵扣订单。</td>
+                                                <td class="p-4">某链游新用户空投：注册游戏钱包并绑定账号，即可领1个入门级宠物NFT，可直接用于游戏开局。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold text-orange-400" rowspan="2">按资产类型</td>
+                                                <td class="p-4 font-bold">代币空投</td>
+                                                <td class="p-4">发放项目原生加密代币（如UNI、ZK），可在交易所交易变现，是最常见的空投类型。</td>
+                                                <td class="p-4">免费领“代金券”：代金券可在指定市场换成现金，或在项目里消费。</td>
+                                                <td class="p-4">Arbitrum空投：2023年向早期用户发放ARB代币，单用户最高获超1000枚，按当时价格价值超1500美元。</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-4 font-bold">NFT空投</td>
+                                                <td class="p-4">发放限量数字藏品（如角色、道具、纪念徽章），部分NFT有实用权益（如DAO投票权、线下活动门票）。</td>
+                                                <td class="p-4">免费领“限量纪念品”：纪念品可收藏，也能卖给收藏爱好者换钱，部分还能当“通行证”用。</td>
+                                                <td class="p-4">特朗普NFT系列空投：持有首批特朗普NFT的用户，可免费领取第二波纪念NFT，部分空投NFT附带竞选集会VIP资格。</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">3. 空投的核心逻辑（可视化流程图）</h4>
+                                <div class="bg-white/5 p-6 rounded-xl border border-white/10 overflow-x-auto">
+                                    <div class="flex flex-col md:flex-row items-center gap-4 text-sm text-zinc-300 min-w-max">
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">项目方制定空投规则</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">公示快照时间/任务要求<br>(上链可查)</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">用户完成指定条件<br>(持仓/测试/贡献)</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">项目方触发智能合约<br>自动发放资产</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-orange-500/20 border border-orange-500/50 rounded-lg text-center text-orange-400 font-bold">用户钱包收到空投资产<br>(代币/NFT)</div>
+                                        <i data-lucide="arrow-right" class="hidden md:block"></i><i data-lucide="arrow-down" class="md:hidden"></i>
+                                        <div class="p-3 bg-surface border border-white/10 rounded-lg text-center">用户可选择：<br>持有升值/变现/使用</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="text-lg font-bold text-zinc-200 mb-3">4. 新手参与空投的完整步骤（以测试网空投为例）</h4>
+                                <div class="glass p-6 rounded-xl border-l-4 border-orange-500">
+                                    <div class="space-y-4 text-sm text-zinc-300">
+                                        <div>
+                                            <strong class="text-white block mb-1">步骤1：准备工具（基础前置）</strong>
+                                            <ul class="list-disc list-inside pl-2">
+                                                <li>拥有去中心化钱包（如MetaMask），并切换至对应测试网（如zkSync测试网，需在钱包“添加网络”中输入测试网参数）；</li>
+                                                <li>领取测试网代币（通过“水龙头”工具，如zkSync水龙头官网，输入钱包地址即可免费申领，用于测试网交互）。</li>
+                                            </ul>
+                                        </div>
+                                        <div>
+                                            <strong class="text-white block mb-1">步骤2：筛选靠谱空投项目</strong>
+                                            <ul class="list-disc list-inside pl-2">
+                                                <li>优先选择头部项目（如公链、头部DeFi协议），信息来源为项目官方推特/X、Discord社群、权威科普平台（避免小众匿名项目的虚假空投）；</li>
+                                                <li>确认空投规则（如任务数量、快照时间），截图保存官方公告（留作后续申领凭证）。</li>
+                                            </ul>
+                                        </div>
+                                        <div>
+                                            <strong class="text-white block mb-1">步骤3：完成指定交互任务 (以zkSync为例)</strong>
+                                            <ol class="list-decimal list-inside pl-2">
+                                                <li>在测试网DEX完成1次代币兑换（如ETH换USDC）；</li>
+                                                <li>向任意钱包转账1笔测试网ETH；</li>
+                                                <li>参与测试网NFT铸造；</li>
+                                                <li>在测试网借贷平台完成1次小额借贷；</li>
+                                                <li>关注项目官方推特并转发指定推文（链下任务）。</li>
+                                            </ol>
+                                        </div>
+                                        <div>
+                                            <strong class="text-white block mb-1">步骤4：等待空投发放与变现</strong>
+                                            <ul class="list-disc list-inside pl-2">
+                                                <li>项目主网上线后，会在官方社群公示空投名单，用户可在区块链浏览器查询自己的钱包地址是否在名单内；</li>
+                                                <li>收到空投代币后：将代币从钱包转入CEX（如Binance），在现货市场卖出兑换法币；收到空投NFT后：在OpenSea等平台挂单出售，或持有等待增值。</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <div class="bg-red-900/10 border border-red-500/30 p-6 rounded-xl">
+                                    <h4 class="text-red-500 font-bold mb-3 flex items-center gap-2"><i data-lucide="siren" class="w-5 h-5"></i> 空投避坑“红线”，新手必看</h4>
+                                    <ul class="space-y-3 text-sm text-red-200">
+                                        <li><strong>1. 索要私钥/助记词的都是骗局：</strong> 任何官方空投都不会要求用户提供私钥、助记词，若链接弹窗提示“输入私钥领取空投”，直接关闭，该链接为钓鱼网站，输入后资产会被瞬间盗取。</li>
+                                        <li><strong>2. 警惕“高收益”虚假空投：</strong> 声称“空投代币上线即涨10倍”“零门槛领价值万元资产”的，大概率是传销或空气币项目，领的代币无法交易，甚至会附带恶意合约窃取钱包资产。</li>
+                                        <li><strong>3. 注意Gas费陷阱：</strong> 部分空投需要支付Gas费才能领取，若Gas费远超空投资产价值（如领价值10美元的代币需支付20美元Gas费），建议放弃领取，避免得不偿失。</li>
+                                        <li><strong>4. 合规与税务风险：</strong> 部分国家（如美国、欧盟）将大额空投收益纳入个人所得税范畴，若空投资产价值超过当地免税额度，需按规定申报纳税，未申报可能面临监管处罚。</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3">
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 错过快照时间还能领到空投吗？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：不能。快照是项目方唯一的资产分配依据，就像错过奶茶店的“免费领取时间”，无法补领，只能关注项目后续空投活动。
+                                    </div>
+                                </details>
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 空投的代币/NFT一定能赚钱吗？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：不一定。部分项目空投的代币是空气币（无实际价值），NFT也可能因项目热度消退而贬值，只有头部项目的空投有稳定变现价值。
+                                    </div>
+                                </details>
+                                <details class="group glass rounded-lg p-4 open:bg-white/5">
+                                    <summary class="flex justify-between items-center cursor-pointer list-none font-bold text-white">
+                                        ❓ 如何快速找到靠谱的空投信息？
+                                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+                                    </summary>
+                                    <div class="mt-3 text-sm text-zinc-400 border-t border-white/5 pt-3">
+                                        答：可关注3类渠道：①项目官方社群（Discord/Twitter）；②权威Web3资讯平台（如CoinDesk、金色财经）的“空投日历”；③头部钱包内置的空投提醒（如MetaMask的“活动中心”）。
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+                    </section>
+
+                </article>
+            </div>
+        </main>
+    </div>
+    <div id="view-history" class="page-view">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16 flex items-center px-6">
+            <div class="font-bold text-xl text-zinc-500 flex items-center gap-2">
+                <i data-lucide="history" class="w-6 h-6 text-secondary"></i> 发展历程
+            </div>
+             <button class="ml-auto text-sm text-zinc-500 hover:text-white flex items-center gap-2">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+            </button>
+        </nav>
+
+        <main class="pt-24 pb-20 container mx-auto px-4 max-w-4xl">
+            
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-primary">Web3 大事年表 (2020-2025)</h2>
+                <p class="text-zinc-400">点击年份卡片，查看关键转折点。文内附带官方信源跳转。</p>
+            </div>
+
+            <div class="relative pl-4 md:pl-0">
+                <div class="timeline-line md:left-1/2 md:-translate-x-1/2"></div>
+
+                <div class="relative pl-12 md:pl-0 mb-12 group">
+                    <div class="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 w-10 h-10 bg-bg border-2 border-blue-500 rounded-full flex items-center justify-center text-xs font-bold z-10 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.3)]">2020</div>
+                    
+                    <div class="md:w-1/2 md:ml-auto md:pl-12">
+                        <div class="history-card glass p-6 rounded-xl cursor-pointer" onclick="toggleCard(this)">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="text-xs font-bold bg-blue-500/10 text-blue-400 px-2 py-1 rounded border border-blue-500/20 mb-2 inline-block">DeFi Summer (元年)</span>
+                                    <h3 class="text-xl font-bold text-white mb-1">流动性挖矿爆发</h3>
+                                    <p class="text-sm text-zinc-400">Compound 开启“借贷即挖矿”，DeFi 锁仓量激增。</p>
+                                </div>
+                                <i data-lucide="chevron-down" class="arrow w-5 h-5 text-zinc-500 transition-transform duration-300"></i>
+                            </div>
+
+                            <div class="detail-content text-sm text-zinc-300 space-y-5">
+                                <div class="bg-blue-900/10 p-3 rounded-lg border border-blue-500/20">
+                                    <strong class="text-blue-300 block mb-1">💡 小白解读：什么是流动性挖矿？</strong>
+                                    以前在银行存钱只有利息。现在你把币存入协议（提供流动性），协议不仅给你利息，还送你它的“股票”（代币）。这导致一度出现“借钱还能赚钱”的奇观。
+                                </div>
+                                <ul class="space-y-4 list-disc list-inside text-zinc-400">
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">Compound 开启狂潮：</strong> 6月推出 COMP 代币激励，引爆 "Yield Farming"（收益耕作）。
+                                            <br>
+                                            <a href="https://medium.com/compound-finance/compound-governance-token-distribution-13d5cb29242e" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> 查看当时公告
+                                            </a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">Uniswap 崛起：</strong> 交易量首次超越 Coinbase，证明了 DEX 的可行性。
+                                            <br>
+                                            <a href="https://uniswap.org/blog/uni" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> 查看 UNI 发行博客
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative pl-12 md:pl-0 mb-12 group">
+                    <div class="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 w-10 h-10 bg-bg border-2 border-purple-500 rounded-full flex items-center justify-center text-xs font-bold z-10 text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.3)]">2021</div>
+                    
+                    <div class="md:w-1/2 md:mr-auto md:pr-12 md:text-right">
+                        <div class="history-card glass p-6 rounded-xl cursor-pointer md:text-left" onclick="toggleCard(this)">
+                            <div class="flex justify-between items-start md:flex-row-reverse">
+                                <div class="md:text-right">
+                                    <span class="text-xs font-bold bg-purple-500/10 text-purple-400 px-2 py-1 rounded border border-purple-500/20 mb-2 inline-block">NFT Boom & 监管</span>
+                                    <h3 class="text-xl font-bold text-white mb-1">万物皆可 NFT</h3>
+                                    <p class="text-sm text-zinc-400">Beeple 拍出天价，无聊猿诞生。以太坊升级通缩。</p>
+                                </div>
+                                <i data-lucide="chevron-down" class="arrow w-5 h-5 text-zinc-500 transition-transform duration-300 md:mr-2"></i>
+                            </div>
+
+                            <div class="detail-content text-sm text-zinc-300 space-y-5 md:text-left">
+                                <ul class="space-y-4 list-disc list-inside text-zinc-400">
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">Beeple 天价拍卖：</strong> 画作《Everydays》在佳士得拍出 6900 万美元，标志着 NFT 资产被主流财富阶层接纳。
+                                            <br>
+                                            <a href="https://onlineonly.christies.com/s/beeple-first-5000-days/beeple-b-1981-1/112924" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> 查看佳士得拍卖页
+                                            </a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">以太坊伦敦升级 (EIP-1559)：</strong> <span class="text-purple-300">小白看这里：</span>以前手续费全给矿工，现在把一部分手续费直接“烧掉”（销毁）。这让 ETH 变得稀缺。
+                                            <br>
+                                            <a href="https://ethereum.org/en/roadmap/london/" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> Ethereum 官方文档
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative pl-12 md:pl-0 mb-12 group">
+                    <div class="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 w-10 h-10 bg-bg border-2 border-red-500 rounded-full flex items-center justify-center text-xs font-bold z-10 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.3)]">2022</div>
+                    
+                    <div class="md:w-1/2 md:ml-auto md:pl-12">
+                        <div class="history-card glass p-6 rounded-xl cursor-pointer" onclick="toggleCard(this)">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="text-xs font-bold bg-red-500/10 text-red-400 px-2 py-1 rounded border border-red-500/20 mb-2 inline-block">至暗时刻 & 重生</span>
+                                    <h3 class="text-xl font-bold text-white mb-1">FTX 崩盘与以太坊合并</h3>
+                                    <p class="text-sm text-zinc-400">交易所信任危机，LUNA 归零。以太坊转 PoS。</p>
+                                </div>
+                                <i data-lucide="chevron-down" class="arrow w-5 h-5 text-zinc-500 transition-transform duration-300"></i>
+                            </div>
+
+                            <div class="detail-content text-sm text-zinc-300 space-y-5">
+                                <div class="bg-red-900/10 p-3 rounded-lg border border-red-500/20">
+                                    <strong class="text-red-300 block mb-1">⚠️ 惨痛教训：Not your keys, not your coins</strong>
+                                    FTX 作为全球第二大交易所，因挪用用户 80 亿美元玩杠杆而在一周内破产。这教育了所有人：大额资金必须提现到冷钱包！
+                                </div>
+                                <ul class="space-y-4 list-disc list-inside text-zinc-400">
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">以太坊合并 (The Merge)：</strong> 历史上最大规模升级。从 PoW (显卡挖矿) 转为 PoS (质押)，能耗降低 99.95%。
+                                            <br>
+                                            <a href="https://ethereum.org/en/roadmap/merge/" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> 查看 Merge 官方说明
+                                            </a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">FTX 破产：</strong> 曾估值 320 亿的帝国瞬间坍塌。
+                                            <br>
+                                            <a href="https://www.reuters.com/technology/ftx-files-bankruptcy-2022-11-11/" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="file-text" class="w-3 h-3"></i> 路透社报道
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative pl-12 md:pl-0 mb-12 group">
+                    <div class="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 w-10 h-10 bg-bg border-2 border-orange-500 rounded-full flex items-center justify-center text-xs font-bold z-10 text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.3)]">2023</div>
+                    
+                    <div class="md:w-1/2 md:mr-auto md:pr-12 md:text-right">
+                        <div class="history-card glass p-6 rounded-xl cursor-pointer md:text-left" onclick="toggleCard(this)">
+                            <div class="flex justify-between items-start md:flex-row-reverse">
+                                <div class="md:text-right">
+                                    <span class="text-xs font-bold bg-orange-500/10 text-orange-400 px-2 py-1 rounded border border-orange-500/20 mb-2 inline-block">复苏 & AI 叙事</span>
+                                    <h3 class="text-xl font-bold text-white mb-1">ETF 申请与 AI 融合</h3>
+                                    <p class="text-sm text-zinc-400">贝莱德入场，AI+Web3 融资热。特朗普发 NFT。</p>
+                                </div>
+                                <i data-lucide="chevron-down" class="arrow w-5 h-5 text-zinc-500 transition-transform duration-300 md:mr-2"></i>
+                            </div>
+
+                            <div class="detail-content text-sm text-zinc-300 space-y-5 md:text-left">
+                                <ul class="space-y-4 list-disc list-inside text-zinc-400">
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">比特币 ETF 破冰：</strong> 全球最大资管巨头贝莱德 (BlackRock) 提交申请，标志着传统金融正规军进场。
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">AI + Web3：</strong> Worldcoin (虹膜识别) 上线。
+                                            <br>
+                                            <a href="https://worldcoin.org" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> Worldcoin 官网
+                                            </a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">特朗普 NFT：</strong> 前总统发行 "Digital Trading Cards"，画风虽简陋但迅速售罄。
+                                            <br>
+                                            <a href="https://opensea.io/collection/trump-digital-trading-cards" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> OpenSea 集合页
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative pl-12 md:pl-0 mb-12 group">
+                    <div class="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 w-10 h-10 bg-bg border-2 border-yellow-500 rounded-full flex items-center justify-center text-xs font-bold z-10 text-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.3)]">2024</div>
+                    
+                    <div class="md:w-1/2 md:ml-auto md:pl-12">
+                        <div class="history-card glass p-6 rounded-xl cursor-pointer" onclick="toggleCard(this)">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="text-xs font-bold bg-yellow-500/10 text-yellow-400 px-2 py-1 rounded border border-yellow-500/20 mb-2 inline-block">Mass Adoption (应用落地)</span>
+                                    <h3 class="text-xl font-bold text-white mb-1">社交热与合规化</h3>
+                                    <p class="text-sm text-zinc-400">Friend.tech 交易人际关系，RWA 爆发，CEX 拥抱监管。</p>
+                                </div>
+                                <i data-lucide="chevron-down" class="arrow w-5 h-5 text-zinc-500 transition-transform duration-300"></i>
+                            </div>
+
+                            <div class="detail-content text-sm text-zinc-300 space-y-5">
+                                <ul class="space-y-4 list-disc list-inside text-zinc-400">
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">Friend.tech：</strong> 允许用户买卖推特大V的 "Key"。展示了 Web3 社交的变现潜力。
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">RWA 规模化：</strong> 贝莱德推出 BUIDL 基金，代币化国债市场规模突破 10 亿美元。
+                                            <br>
+                                            <a href="https://www.blackrock.com/us/individual/products/336117/blackrock-usd-institutional-digital-liquidity-fund" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> 贝莱德 BUIDL 页面
+                                            </a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">CEX 合规：</strong> 币安与美国司法部达成和解，支付罚款换取长期合规发展。
+                                            <br>
+                                            <a href="https://www.justice.gov/opa/pr/binance-and-ceo-plead-guilty-federal-charges-4b-resolution" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="file-text" class="w-3 h-3"></i> 司法部公告
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative pl-12 md:pl-0 mb-12 group">
+                    <div class="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 w-10 h-10 bg-bg border-2 border-green-500 rounded-full flex items-center justify-center text-xs font-bold z-10 text-green-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]">2025</div>
+                    
+                    <div class="md:w-1/2 md:mr-auto md:pr-12 md:text-right">
+                        <div class="history-card glass p-6 rounded-xl cursor-pointer md:text-left" onclick="toggleCard(this)">
+                            <div class="flex justify-between items-start md:flex-row-reverse">
+                                <div class="md:text-right">
+                                    <span class="text-xs font-bold bg-green-500/10 text-green-400 px-2 py-1 rounded border border-green-500/20 mb-2 inline-block">New Era (当前)</span>
+                                    <h3 class="text-xl font-bold text-white mb-1">低费率与新规</h3>
+                                    <p class="text-sm text-zinc-400">坎昆升级降费，Meme 监管落地，特朗普家族深耕。</p>
+                                </div>
+                                <i data-lucide="chevron-down" class="arrow w-5 h-5 text-zinc-500 transition-transform duration-300 md:mr-2"></i>
+                            </div>
+
+                            <div class="detail-content text-sm text-zinc-300 space-y-5 md:text-left">
+                                <ul class="space-y-4 list-disc list-inside text-zinc-400">
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">以太坊坎昆升级 (Dencun)：</strong> <span class="text-green-300">小白福音：</span>引入 Blob 数据包，让 Layer 2 网络（如 Base）的手续费降至 $0.001，实现“转账忽略不计”。
+                                            <br>
+                                            <a href="https://ethereum.org/en/roadmap/dencun/" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="external-link" class="w-3 h-3"></i> 官方 Roadmap
+                                            </a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <strong class="text-white">特朗普家族新项目：</strong> 推出 World Liberty Financial (WLFI)，政治影响力与 DeFi 工具深度绑定。
+                                            <br>
+                                            <a href="https://x.com/worldlibertyfi" target="_blank" class="source-link" onclick="event.stopPropagation()">
+                                                <i data-lucide="twitter" class="w-3 h-3"></i> 官方 Twitter
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <script>
+            lucide.createIcons();
+
+            // 卡片展开/收起逻辑
+            function toggleCard(card) {
+                // 可选：如果希望点开一个自动关闭其他，取消下面注释
+                /*
+                document.querySelectorAll('.history-card').forEach(c => {
+                    if (c !== card) c.classList.remove('active');
+                });
+                */
+                card.classList.toggle('active');
+            }
+        </script>
+    </div>
+
+    <div id="view-guide" class="page-view">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16 flex items-center px-6">
+            <div class="font-bold text-xl text-zinc-500">（顶部导航栏占位）</div>
+        </nav>
+
+        <main class="pt-24 pb-20 container mx-auto px-4">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <aside class="lg:w-1/4">
+                    <div class="sticky top-24 glass rounded-xl p-5 border border-white/5 h-fit">
+                        <div class="flex items-center gap-2 mb-6 text-primary">
+                            <i data-lucide="compass" class="w-5 h-5"></i>
+                            <h3 class="font-bold text-lg text-primary !m-0">新手导航</h3>
+                        </div>
+                        <nav class="space-y-1 flex flex-col">
+                            <a href="#guide-wallet" class="nav-item active px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">1. 钱包下载与创建</a>
+                            <a href="#guide-browser" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">2. 区块链浏览器</a>
+                            <a href="#guide-trade" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">3. 基础交易实操</a>
+                            <a href="#guide-kline" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">4. 补充：看懂K线</a>
+                            <a href="#guide-safety" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">5. 安全与风险 (必读)</a>
+                        </nav>
+                        <div class="mt-8 pt-6 border-t border-white/10">
+                            <button class="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors w-full">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <article class="lg:w-3/4 space-y-24">
+                    
+                    <section id="guide-wallet" class="scroll-mt-28">
+                        <h2 class="text-3xl font-bold mb-6 text-primary flex items-center gap-3">
+                            <span class="text-white/20">01</span> 钱包使用
+                        </h2>
+                        
+                        <div class="mb-8">
+                            <h3 class="text-xl font-bold text-white mb-4">主流钱包下载</h3>
+                            <div class="grid md:grid-cols-3 gap-4">
+                                <div class="glass p-5 rounded-xl border-t-4 border-orange-500">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">MetaMask</strong>
+                                        <a href="https://metamask.io" target="_blank" class="text-xs bg-white/10 px-2 py-1 rounded hover:bg-white/20 transition flex items-center gap-1">官网 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2">PC端插件首选，以太坊生态必备。</p>
+                                    <span class="text-xs text-orange-400 bg-orange-900/20 px-2 py-1 rounded">认准 metamask.io</span>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-t-4 border-blue-500">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Trust Wallet</strong>
+                                        <a href="https://trustwallet.com" target="_blank" class="text-xs bg-white/10 px-2 py-1 rounded hover:bg-white/20 transition flex items-center gap-1">官网 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2">币安收购，移动端体验好，支持多链。</p>
+                                </div>
+                                <div class="glass p-5 rounded-xl border-t-4 border-blue-400">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <strong class="text-lg text-white">Coinbase Wallet</strong>
+                                        <a href="https://www.coinbase.com/wallet" target="_blank" class="text-xs bg-white/10 px-2 py-1 rounded hover:bg-white/20 transition flex items-center gap-1">官网 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                                    </div>
+                                    <p class="text-sm text-zinc-400 mb-2">合规大厂出品，界面简洁。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h3 class="text-xl font-bold text-white mb-4">创建流程 (以 MetaMask 为例)</h3>
+                                <div class="relative pl-8 space-y-6">
+                                    <div class="step-line"></div>
+                                    <div class="relative">
+                                        <span class="absolute -left-[39px] top-0 w-8 h-8 rounded-full bg-surface border border-white/20 flex items-center justify-center text-sm font-bold">1</span>
+                                        <strong class="block text-white mb-1">初始化</strong>
+                                        <p class="text-sm text-zinc-400">点击 "Create a Wallet"，设置8位以上强密码。</p>
+                                    </div>
+                                    <div class="relative">
+                                        <span class="absolute -left-[39px] top-0 w-8 h-8 rounded-full bg-surface border border-white/20 flex items-center justify-center text-sm font-bold">2</span>
+                                        <strong class="block text-red-400 mb-1">备份助记词 (关键!)</strong>
+                                        <p class="text-sm text-zinc-400">系统生成12个单词。请务必<strong>抄在纸上</strong>，放入保险柜。<br><span class="text-red-500 font-bold">禁止截图、拍照、发微信！</span></p>
+                                    </div>
+                                    <div class="relative">
+                                        <span class="absolute -left-[39px] top-0 w-8 h-8 rounded-full bg-surface border border-white/20 flex items-center justify-center text-sm font-bold">3</span>
+                                        <strong class="block text-white mb-1">验证</strong>
+                                        <p class="text-sm text-zinc-400">按顺序点击刚才抄下的单词，验证通过即创建成功。</p>
+                                    </div>
+                                </div>
+                                <button onclick="showDemo('wallet')" class="mt-6 w-full py-3 bg-primary text-black font-bold rounded-xl hover:bg-primary/90 transition flex items-center justify-center gap-2">
+                                    <i data-lucide="play-circle"></i> 点击演示：模拟创建钱包
+                                </button>
+                            </div>
+                            
+                            <div id="demo-wallet" class="hidden glass p-4 rounded-xl flex items-center justify-center bg-black/50">
+                                <div class="phone-mockup">
+                                    <div class="phone-screen" id="wallet-screen-1">
+                                        <h3 class="text-xl font-bold mb-4">MetaMask</h3>
+                                        <button onclick="nextScreen(1)" class="bg-blue-500 text-white px-6 py-2 rounded-full text-sm">创建新钱包</button>
+                                    </div>
+                                    <div class="phone-screen hidden" id="wallet-screen-2">
+                                        <h3 class="font-bold mb-2">备份助记词</h3>
+                                        <div class="bg-gray-200 p-2 rounded text-xs mb-4 text-left grid grid-cols-3 gap-2">
+                                            <span>1.apple</span><span>2.car</span><span>3.dog</span>
+                                            <span>4.blue</span><span>5.sky</span><span>6.run</span>
+                                            <span>7.eat</span><span>8.hot</span><span>9.cold</span>
+                                            <span>10.one</span><span>11.two</span><span>12.six</span>
+                                        </div>
+                                        <p class="text-xs text-red-500 mb-4">请抄写在纸上！</p>
+                                        <button onclick="nextScreen(2)" class="bg-blue-500 text-white px-6 py-2 rounded-full text-sm">我已抄写</button>
+                                    </div>
+                                    <div class="phone-screen hidden" id="wallet-screen-3">
+                                        <div class="text-green-500 text-4xl mb-2">✔</div>
+                                        <h3 class="font-bold">创建成功!</h3>
+                                        <p class="text-xs text-gray-500 mt-2">地址: 0x12...AB</p>
+                                        <button onclick="resetDemo('wallet')" class="mt-4 text-blue-500 text-xs">重置演示</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="guide-browser" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-blue-400 flex items-center gap-3">
+                            <span class="text-white/20">02</span> 区块链浏览器
+                        </h2>
+                        <p class="text-zinc-300 mb-6">链上数据公开透明，学会查浏览器是新手的必修课。</p>
+
+                        <div class="grid md:grid-cols-2 gap-6 mb-8">
+                            <div class="glass p-5 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <strong class="text-white">Etherscan (以太坊)</strong>
+                                    <a href="https://etherscan.io" target="_blank" class="text-xs bg-white/10 px-2 py-1 rounded hover:bg-white/20 transition flex items-center gap-1">官网 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                                </div>
+                                <ul class="space-y-2 text-sm text-zinc-400">
+                                    <li>🔍 <strong>查交易：</strong> 输入哈希值，看状态 (Success/Fail)。</li>
+                                    <li>💰 <strong>查余额：</strong> 输入钱包地址，看 ETH 和代币持仓。</li>
+                                    <li>📄 <strong>查合约：</strong> 输入合约地址，看代码是否开源。</li>
+                                </ul>
+                            </div>
+                            <div class="glass p-5 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <strong class="text-white">BSC Scan (币安链)</strong>
+                                    <a href="https://bscscan.com" target="_blank" class="text-xs bg-white/10 px-2 py-1 rounded hover:bg-white/20 transition flex items-center gap-1">官网 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                                </div>
+                                <p class="text-sm text-zinc-400 mb-2">逻辑与 Etherscan 一致。</p>
+                                <div class="p-3 bg-white/5 rounded text-xs text-zinc-300">
+                                    <strong>场景：</strong> 转账没到账？去浏览器搜哈希值。如果显示 Success，说明钱已经到对方地址了，对方不能赖账。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-white">常见问题排查</h4>
+                            <div class="p-4 bg-white/5 rounded-lg border border-white/10">
+                                <strong class="text-red-400 block mb-1">❌ 交易失败 (Fail)</strong>
+                                <p class="text-sm text-zinc-400"><strong>Out of gas:</strong> 燃气费给少了，下次调高 Gas Limit。<br><strong>Reverted:</strong> 合约执行出错（如滑点过低），钱会退回（但 Gas 费不退）。</p>
+                            </div>
+                            <div class="p-4 bg-white/5 rounded-lg border border-white/10">
+                                <strong class="text-yellow-400 block mb-1">❓ 代币没显示</strong>
+                                <p class="text-sm text-zinc-400">钱包有时候不自动显示新币。去浏览器查地址，如果浏览器里有，那就是真有。在钱包里手动“添加代币 (Add Token)”即可。</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="guide-trade" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-purple-400 flex items-center gap-3">
+                            <span class="text-white/20">03</span> 基础交易实操
+                        </h2>
+                        
+                        <div class="glass p-6 rounded-xl mb-8">
+                            <h3 class="text-lg font-bold text-white mb-4">流程演示：CEX 买币 -> 提现 -> DEX 交易</h3>
+                            <div class="space-y-6">
+                                <div class="flex gap-4">
+                                    <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-bold text-white shrink-0">1</div>
+                                    <div>
+                                        <strong class="block text-white mb-1">CEX 买币 (以 Binance 为例)</strong>
+                                        <p class="text-sm text-zinc-400">注册 -> 身份认证 (KYC) -> 快捷买币 (支付宝/微信) -> 获得 ETH。</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-4">
+                                    <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-bold text-white shrink-0">2</div>
+                                    <div>
+                                        <strong class="block text-white mb-1">提现到钱包 (关键!)</strong>
+                                        <div class="p-3 bg-red-900/20 border border-red-500/50 rounded-lg text-sm mb-2">
+                                            <strong class="text-red-400">⚠️ 避坑：网络选择</strong><br>
+                                            提现 ETH 到 MetaMask (以太坊主网)，网络必须选 <strong class="text-white">ERC20</strong>。<br>
+                                            选错链 (如 BEP20) = 资产可能丢失或需复杂操作找回。
+                                        </div>
+                                        <p class="text-sm text-zinc-400">输入 MetaMask 地址 -> 选择 ERC20 -> 提现。</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-4">
+                                    <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-bold text-white shrink-0">3</div>
+                                    <div>
+                                        <strong class="block text-white mb-1">DEX 交易 (以 Uniswap 为例)</strong>
+                                        <p class="text-sm text-zinc-400 mb-2">连接钱包 -> 选择 ETH 兑换 USDT -> 输入数量 -> Swap。</p>
+                                        <button onclick="showDemo('swap')" class="py-2 px-4 bg-purple-600 rounded-lg text-xs font-bold hover:bg-purple-500 transition">模拟 DEX 交易</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="demo-swap" class="hidden glass p-6 rounded-xl flex flex-col items-center bg-black/50 border border-purple-500/30">
+                            <div class="w-full max-w-sm bg-surface p-4 rounded-xl border border-white/10">
+                                <h4 class="text-white font-bold mb-4">Uniswap 模拟器</h4>
+                                <div class="bg-black p-3 rounded-lg mb-2 flex justify-between items-center">
+                                    <input type="number" value="1" class="bg-transparent text-white text-xl w-20 outline-none" disabled>
+                                    <span class="bg-white/10 px-2 py-1 rounded text-sm font-bold">ETH</span>
+                                </div>
+                                <div class="text-center text-zinc-500 my-2">⬇️</div>
+                                <div class="bg-black p-3 rounded-lg mb-4 flex justify-between items-center">
+                                    <input type="text" value="3500.00" class="bg-transparent text-white text-xl w-24 outline-none" disabled>
+                                    <span class="bg-white/10 px-2 py-1 rounded text-sm font-bold">USDT</span>
+                                </div>
+                                <button onclick="alert('Swap 成功！ETH 减少，USDT 增加。')" class="w-full py-3 bg-pink-500 text-white font-bold rounded-xl hover:bg-pink-400">Swap</button>
+                            </div>
+                            <button onclick="document.getElementById('demo-swap').classList.add('hidden')" class="mt-4 text-zinc-500 text-xs">关闭演示</button>
+                        </div>
+                    </section>
+
+                    <section id="guide-kline" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-accent flex items-center gap-3">
+                            <span class="text-white/20">04</span> 补充：看懂K线
+                        </h2>
+                        <p class="text-zinc-300 mb-6">不仅要会买，还要会看盘。推荐工具：<strong>DexScreener</strong> (看土狗币)、<strong>TradingView</strong> (专业分析)。</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="glass p-5 rounded-xl text-center">
+                                <div class="inline-block w-8 h-20 bg-green-500 relative mb-2">
+                                    <div class="absolute top-[-10px] left-1/2 -translate-x-1/2 w-[2px] h-[10px] bg-green-500"></div>
+                                    <div class="absolute bottom-[-10px] left-1/2 -translate-x-1/2 w-[2px] h-[10px] bg-green-500"></div>
+                                </div>
+                                <h4 class="font-bold text-green-500">阳线 (涨)</h4>
+                                <p class="text-xs text-zinc-400 mt-2">收盘价 > 开盘价。<br>实体越长，买盘越强。</p>
+                            </div>
+                            <div class="glass p-5 rounded-xl text-center">
+                                <div class="inline-block w-8 h-20 bg-red-500 relative mb-2">
+                                    <div class="absolute top-[-10px] left-1/2 -translate-x-1/2 w-[2px] h-[10px] bg-red-500"></div>
+                                    <div class="absolute bottom-[-10px] left-1/2 -translate-x-1/2 w-[2px] h-[10px] bg-red-500"></div>
+                                </div>
+                                <h4 class="font-bold text-red-500">阴线 (跌)</h4>
+                                <p class="text-xs text-zinc-400 mt-2">收盘价 < 开盘价。<br>上影线长代表上方抛压大。</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="guide-safety" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-red-500 flex items-center gap-3">
+                            <span class="text-white/20">05</span> 安全与风险 (必读)
+                        </h2>
+                        
+                        <div class="space-y-4 mb-8">
+                            <div class="glass p-5 rounded-xl border-l-4 border-red-500">
+                                <h3 class="font-bold text-white mb-2">1. 钓鱼网站防范</h3>
+                                <ul class="text-sm text-zinc-400 list-disc list-inside">
+                                    <li>核对域名：认准官网 (metamask.io)，不要点百度/谷歌顶部的广告链接。</li>
+                                    <li>不要乱点链接：Telegram/Discord 私聊发给你的“空投链接” 99% 是钓鱼。</li>
+                                </ul>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-l-4 border-red-500">
+                                <h3 class="font-bold text-white mb-2">2. 授权 (Approve) 风险</h3>
+                                <p class="text-sm text-zinc-400 mb-2">如果你授权了恶意合约“无限支配 USDT”，黑客可以随时转走你的钱。</p>
+                                <a href="https://revoke.cash" target="_blank" class="text-xs bg-white/10 px-2 py-1 rounded hover:bg-white/20 inline-flex items-center gap-1">使用 Revoke.cash 检查并撤销授权 <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-l-4 border-red-500">
+                                <h3 class="font-bold text-white mb-2">3. 市场波动</h3>
+                                <p class="text-sm text-zinc-400">币圈一天，人间一年。建议新手先用小资金（如 100 U）在测试网或实盘跑通流程，<strong>切勿盲目梭哈</strong>。</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-red-900/10 border border-red-500/30 p-6 rounded-xl text-center">
+                            <div class="flex items-center justify-center gap-2 mb-3">
+                                <i data-lucide="shield-alert" class="text-red-500 w-6 h-6"></i>
+                                <h3 class="text-lg font-bold text-red-500">网站特别免责声明</h3>
+                            </div>
+                            <p class="text-sm text-zinc-300 leading-relaxed mb-4">
+                                <strong>本网站（Web3 科普平台）所提及的所有钱包、交易所、工具及网站链接（如 MetaMask, Binance, Uniswap 等）仅作为科普教学示例，不构成任何投资建议或官方背书。</strong>
+                            </p>
+                            <p class="text-xs text-zinc-500 leading-relaxed">
+                                1. 区块链行业鱼龙混杂，假冒 App 和钓鱼网站层出不穷，请用户务必自行核实所有第三方工具的官方真实性。<br>
+                                2. 加密资产属于高风险投资，价格波动极大，本网站不对用户因使用上述工具或进行投资操作而产生的任何资产损失承担法律责任。<br>
+                                3. 用户的私钥/助记词是资产的唯一凭证，一旦丢失或泄露即永久无法找回，请务必妥善保管。
+                            </p>
+                        </div>
+                    </section>
+
+                </article>
+            </div>
+        </main>
+
+        <script>
+            lucide.createIcons();
+
+            // 侧边栏激活
+            function setActive(el) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active', 'text-white');
+                    item.classList.add('text-zinc-400');
+                });
+                el.classList.add('active', 'text-white');
+                el.classList.remove('text-zinc-400');
+            }
+
+            // 显示演示区域
+            function showDemo(id) {
+                document.getElementById('demo-' + id).classList.remove('hidden');
+            }
+
+            // 钱包模拟器逻辑
+            function nextScreen(currentStep) {
+                document.getElementById('wallet-screen-' + currentStep).classList.add('hidden');
+                document.getElementById('wallet-screen-' + (currentStep + 1)).classList.remove('hidden');
+            }
+            function resetDemo(id) {
+                document.getElementById('wallet-screen-3').classList.add('hidden');
+                document.getElementById('wallet-screen-1').classList.remove('hidden');
+                document.getElementById('demo-' + id).classList.add('hidden');
+            }
+        </script>
+    </div>
+    <div id="view-news" class="page-view">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16 flex items-center px-6">
+            <div class="font-bold text-xl text-zinc-500 flex items-center gap-2">
+                <i data-lucide="newspaper" class="w-6 h-6 text-t-orange"></i> 资讯中心
+            </div>
+        </nav>
+
+        <main class="pt-24 pb-20 container mx-auto px-4">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <aside class="lg:w-1/4">
+                    <div class="sticky top-24 glass rounded-xl p-5 border border-white/5 h-fit">
+                        <div class="flex items-center gap-2 mb-6 text-t-orange">
+                            <i data-lucide="newspaper" class="w-5 h-5"></i>
+                            <h3 class="font-bold text-lg text-t-orange !m-0">资讯中心</h3>
+                        </div>
+                        <nav class="space-y-1 flex flex-col">
+                            <a href="#news-flash" class="nav-item active px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">1. 实时资讯 (滚动)</a>
+                            <a href="#news-topic" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">2. 专题聚合</a>
+                            <a href="#news-tech" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">3. 技术前沿</a>
+                            <a href="#news-policy" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">4. 全球政策解读</a>
+                        </nav>
+                        <div class="mt-8 pt-6 border-t border-white/10">
+                            <button class="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors w-full">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <article class="lg:w-3/4 space-y-20">
+                    
+                    <section id="news-flash" class="scroll-mt-28">
+                        <h2 class="text-3xl font-bold mb-6 text-primary flex items-center gap-3">
+                            <span class="text-white/20">01</span> 实时快讯
+                        </h2>
+                        
+                        <div class="glass rounded-full py-3 px-4 border-l-4 border-orange-500 flex items-center mb-8">
+                            <span class="text-orange-500 font-bold mr-4 shrink-0 flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4"></i> LIVE:</span>
+                            <div class="ticker-wrap">
+                                <div id="ticker-container" class="ticker-content animate-ticker hover:[animation-play-state:paused]">
+                                    </div>
+                            </div>
+                        </div>
+
+                        <div class="glass p-8 rounded-2xl relative overflow-hidden group cursor-pointer border border-orange-500/30" onclick="window.open('https://www.blackrock.com', '_blank')">
+                            <div class="absolute top-0 right-0 w-64 h-64 bg-orange-500/10 rounded-full blur-[80px] group-hover:bg-orange-500/20 transition"></div>
+                            <span class="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded mb-4 inline-block">🔥 今日头条</span>
+                            <h3 class="text-2xl font-bold text-white mb-4 group-hover:text-orange-400 transition">比特币价格突破 7 万美元，机构资金净流入超 5 亿美元</h3>
+                            <p class="text-zinc-400 mb-6 max-w-2xl">
+                                受比特币现货 ETF 持续买入及美联储降息预期影响，BTC 今日凌晨突破关键阻力位。贝莱德 IBIT 基金持仓量再创新高。
+                            </p>
+                            <div class="flex items-center gap-4 text-sm text-zinc-500">
+                                <span><i data-lucide="clock" class="w-3 h-3 inline"></i> 1小时前</span>
+                                <span><i data-lucide="eye" class="w-3 h-3 inline"></i> 24k 阅读</span>
+                                <span class="text-orange-400 group-hover:underline">点击查看详情 →</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="news-topic" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                            <h2 class="text-3xl font-bold text-white flex items-center gap-3">
+                                <span class="text-white/20">02</span> 专题聚合
+                            </h2>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="filterNews('all')" class="filter-btn active px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-white transition">全部</button>
+                                <button onclick="filterNews('finance')" class="filter-btn px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:text-white transition">💰 融资</button>
+                                <button onclick="filterNews('project')" class="filter-btn px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:text-white transition">🚀 项目</button>
+                                <button onclick="filterNews('policy')" class="filter-btn px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:text-white transition">⚖️ 政策</button>
+                                <button onclick="filterNews('coop')" class="filter-btn px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:text-white transition">🤝 合作</button>
+                            </div>
+                        </div>
+
+                        <div id="news-grid" class="grid md:grid-cols-2 gap-6">
+                            </div>
+                    </section>
+
+                    <section id="news-tech" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-blue-400 flex items-center gap-3">
+                            <span class="text-white/20">03</span> 技术前沿
+                        </h2>
+                        
+                        <div class="space-y-6">
+                            <div class="glass p-6 rounded-xl hover:border-blue-500/50 transition">
+                                <div class="flex items-start gap-4">
+                                    <div class="p-3 bg-blue-900/20 rounded-lg text-blue-400 font-bold text-xl">L2</div>
+                                    <div>
+                                        <h4 class="text-xl font-bold text-white mb-2">以太坊坎昆升级 (Dencun) 落地</h4>
+                                        <p class="text-sm text-zinc-400 mb-3">
+                                            <strong>核心突破：</strong> 引入 EIP-4844 (Blob 数据包)，实现数据分片存储。<br>
+                                            <strong>影响：</strong> Layer 2 网络（如 Arbitrum, Optimism）Gas 费降低 90% 以上，为高频链游和社交应用铺平道路。
+                                        </p>
+                                        <div class="flex gap-2">
+                                            <span class="text-xs bg-white/5 px-2 py-1 rounded text-zinc-500">#扩容</span>
+                                            <span class="text-xs bg-white/5 px-2 py-1 rounded text-zinc-500">#低Gas</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="glass p-6 rounded-xl hover:border-purple-500/50 transition">
+                                <div class="flex items-start gap-4">
+                                    <div class="p-3 bg-purple-900/20 rounded-lg text-purple-400 font-bold text-xl">🔗</div>
+                                    <div>
+                                        <h4 class="text-xl font-bold text-white mb-2">跨链协议 Axelar 推出 V3</h4>
+                                        <p class="text-sm text-zinc-400 mb-3">
+                                            <strong>核心突破：</strong> 支持以太坊、BSC、Solana 等 8 条公链原子级互转。<br>
+                                            <strong>影响：</strong> 用户不再需要复杂的跨链桥操作，一个钱包即可畅游全链生态。
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="news-policy" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-green-400 flex items-center gap-3">
+                            <span class="text-white/20">04</span> 全球政策风向
+                        </h2>
+                        
+                        <div class="grid md:grid-cols-3 gap-4 mb-6">
+                            <div class="glass p-5 rounded-xl border-t-2 border-yellow-500">
+                                <strong class="text-lg text-white block mb-2">🇺🇸 美国 (监管收紧)</strong>
+                                <ul class="text-sm text-zinc-400 space-y-2 list-disc list-inside">
+                                    <li>SEC 发布交易所监管细则，要求资产隔离托管。</li>
+                                    <li>比特币 ETF 允许进入退休账户配置。</li>
+                                </ul>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-t-2 border-blue-500">
+                                <strong class="text-lg text-white block mb-2">🇪🇺 欧盟 (合规标杆)</strong>
+                                <ul class="text-sm text-zinc-400 space-y-2 list-disc list-inside">
+                                    <li><strong>MiCA 法案生效：</strong> 所有服务商需注册。</li>
+                                    <li>RWA 代币需通过 ESMA 审核备案。</li>
+                                </ul>
+                            </div>
+                            <div class="glass p-5 rounded-xl border-t-2 border-green-500">
+                                <strong class="text-lg text-white block mb-2">🇭🇰 香港/亚洲 (开放)</strong>
+                                <ul class="text-sm text-zinc-400 space-y-2 list-disc list-inside">
+                                    <li>香港推出 Web3 试点计划，税收优惠。</li>
+                                    <li>日本允许企业发行 RWA 代币。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                </article>
+            </div>
+        </main>
+    </div>
+
+    <div id="view-interaction" class="page-view">
+        <nav class="fixed top-0 w-full z-50 glass border-b-0 h-16 flex items-center px-6">
+            <div class="font-bold text-xl text-zinc-500 flex items-center gap-2">
+                <i data-lucide="message-circle-question" class="w-6 h-6 text-primary"></i> 互动社区
+            </div>
+        </nav>
+
+        <main class="pt-24 pb-20 container mx-auto px-4">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <aside class="lg:w-1/4">
+                    <div class="sticky top-24 glass rounded-xl p-5 border border-white/5 h-fit">
+                        <div class="flex items-center gap-2 mb-6 text-primary">
+                            <i data-lucide="message-circle-question" class="w-5 h-5"></i>
+                            <h3 class="font-bold text-lg text-primary !m-0">互动社区</h3>
+                        </div>
+                        <nav class="space-y-1 flex flex-col">
+                            <a href="#interact-vote" class="nav-item active px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">1. 科普投票 (Live)</a>
+                            <a href="#interact-qa" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">2. 问答专区</a>
+                            <a href="#interact-topic" class="nav-item px-4 py-3 text-sm text-zinc-400 hover:text-white rounded-r-lg transition-all" onclick="setActive(this)">3. 话题讨论</a>
+                        </nav>
+                        
+                        <div class="mt-8 p-4 bg-white/5 rounded-xl border border-white/5 text-xs text-zinc-500">
+                            <p class="mb-2 font-bold text-zinc-400">📊 数据状态</p>
+                            <p>您的提问和投票将保存在<strong>本地浏览器</strong>中，刷新页面不会丢失。</p>
+                            <button onclick="clearData()" class="mt-3 text-red-400 hover:text-red-300 underline">清空本地数据</button>
+                        </div>
+
+                        <div class="mt-4 pt-6 border-t border-white/10">
+                            <button class="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors w-full">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回首页
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <article class="lg:w-3/4 space-y-24">
+                    
+                    <section id="interact-vote" class="scroll-mt-28">
+                        <h2 class="text-3xl font-bold mb-6 text-primary flex items-center gap-3">
+                            <span class="text-white/20">01</span> 行业趋势投票
+                        </h2>
+                        
+                        <div class="glass p-8 rounded-2xl border border-purple-500/30">
+                            <div class="flex justify-between items-start mb-6">
+                                <div>
+                                    <h3 class="text-xl font-bold text-white mb-2">🗳️ 你认为 2026 年 Web3 最大的突破口是？</h3>
+                                    <p class="text-sm text-zinc-400">已有 <span id="total-votes">0</span> 人参与投票</p>
+                                </div>
+                                <span class="bg-purple-500/20 text-purple-300 text-xs px-2 py-1 rounded">进行中</span>
+                            </div>
+                            
+                            <div class="space-y-5" id="vote-options">
+                                </div>
+                        </div>
+                    </section>
+
+                    <section id="interact-qa" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-3xl font-bold text-blue-400 flex items-center gap-3">
+                                <span class="text-white/20">02</span> 问答专区
+                            </h2>
+                            <button onclick="openModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-lg flex items-center gap-2 transition">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> 我要提问
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2 mb-6">
+                            <button class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-white">全部</button>
+                            <button class="px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:bg-white/5">新手入门</button>
+                            <button class="px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:bg-white/5">技术难题</button>
+                            <button class="px-3 py-1 rounded-full text-xs font-bold text-zinc-500 hover:bg-white/5">政策合规</button>
+                        </div>
+
+                        <div id="qa-list" class="space-y-4">
+                            </div>
+                    </section>
+
+                    <section id="interact-topic" class="scroll-mt-28 pt-8 border-t border-white/5">
+                        <h2 class="text-3xl font-bold mb-6 text-green-400 flex items-center gap-3">
+                            <span class="text-white/20">03</span> 热门话题
+                        </h2>
+                        
+                        <div class="glass p-6 rounded-xl mb-6 hover:bg-white/5 transition cursor-pointer">
+                            <div class="flex items-center gap-3 mb-3">
+                                <span class="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">热议</span>
+                                <h4 class="text-lg font-bold text-white">辩论：AI + Web3 是真创新还是泡沫？</h4>
+                            </div>
+                            <p class="text-sm text-zinc-400 mb-4 line-clamp-2">正方认为 AI 需要区块链来确权数据；反方认为目前只是蹭热度，落地场景很少。你怎么看？</p>
+                            <div class="flex items-center gap-4 text-xs text-zinc-500 border-t border-white/5 pt-3">
+                                <span>🔥 1.2k 参与</span>
+                                <span>💬 356 评论</span>
+                                <span class="ml-auto text-green-400 hover:underline">点击参与讨论 →</span>
+                            </div>
+                        </div>
+
+                        <div class="glass p-6 rounded-xl hover:bg-white/5 transition cursor-pointer">
+                            <div class="flex items-center gap-3 mb-3">
+                                <span class="bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded">深度</span>
+                                <h4 class="text-lg font-bold text-white">RWA 能否成为下一个万亿赛道？</h4>
+                            </div>
+                            <p class="text-sm text-zinc-400 mb-4 line-clamp-2">贝莱德入场，美债上链。传统金融资产上链的合规难点在哪里？</p>
+                            <div class="flex items-center gap-4 text-xs text-zinc-500 border-t border-white/5 pt-3">
+                                <span>🔥 890 参与</span>
+                                <span>💬 124 评论</span>
+                                <span class="ml-auto text-green-400 hover:underline">点击参与讨论 →</span>
+                            </div>
+                        </div>
+                    </section>
+
+                </article>
+            </div>
+        </main>
+
+        <div id="question-modal" class="fixed inset-0 z-[100] hidden">
+            <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+            
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-[#1a1a1a] border border-white/10 rounded-2xl shadow-2xl p-6 transform transition-all">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-white">📝 发布新提问</h3>
+                    <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-zinc-400 mb-1">问题标题</label>
+                        <input type="text" id="q-title" class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:border-blue-500 focus:outline-none" placeholder="一句话描述你的问题 (10-50字)">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm text-zinc-400 mb-1">问题分类</label>
+                        <div class="flex gap-2">
+                            <label class="cursor-pointer"><input type="radio" name="category" value="新手入门" checked class="accent-blue-500"> <span class="text-sm text-zinc-300 ml-1">新手入门</span></label>
+                            <label class="cursor-pointer"><input type="radio" name="category" value="技术难题" class="accent-blue-500"> <span class="text-sm text-zinc-300 ml-1">技术难题</span></label>
+                            <label class="cursor-pointer"><input type="radio" name="category" value="政策合规" class="accent-blue-500"> <span class="text-sm text-zinc-300 ml-1">政策合规</span></label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-zinc-400 mb-1">详细描述</label>
+                        <textarea id="q-desc" rows="4" class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:border-blue-500 focus:outline-none" placeholder="请详细描述遇到的情况，支持粘贴图片链接..."></textarea>
+                    </div>
+
+                    <button onclick="submitQuestion()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition mt-4">
+                        立即发布
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            lucide.createIcons();
+
+            // ------------------ 1. 投票系统逻辑 ------------------
+            // 初始数据 (如果本地没有数据，就用这个)
+            const defaultVotes = {
+                options: [
+                    { id: 'opt1', text: 'AI + Web3 (人工智能)', count: 420, color: 'bg-purple-600' },
+                    { id: 'opt2', text: 'RWA (现实资产上链)', count: 350, color: 'bg-blue-600' },
+                    { id: 'opt3', text: 'GameFi (链游)', count: 180, color: 'bg-green-600' },
+                    { id: 'opt4', text: 'DePin (去中心化基建)', count: 120, color: 'bg-orange-600' }
+                ],
+                hasVoted: false
+            };
+
+            function loadVotes() {
+                // 从本地存储读取
+                const saved = localStorage.getItem('web3_votes');
+                const data = saved ? JSON.parse(saved) : defaultVotes;
+                return data;
+            }
+
+            function renderVotes() {
+                const data = loadVotes();
+                const container = document.getElementById('vote-options');
+                if(!container) return; // 安全检查
+
+                const total = data.options.reduce((sum, item) => sum + item.count, 0);
+                document.getElementById('total-votes').innerText = total;
+
+                container.innerHTML = ''; // 清空重绘
+
+                data.options.forEach(opt => {
+                    const percent = total === 0 ? 0 : Math.round((opt.count / total) * 100);
+                    
+                    const html = `
+                        <div class="relative group cursor-pointer ${data.hasVoted ? 'pointer-events-none' : ''}" onclick="handleVote('${opt.id}')">
+                            <div class="flex justify-between text-sm mb-1 z-10 relative px-2">
+                                <span class="font-bold text-zinc-200">${opt.text}</span>
+                                <span class="text-zinc-400 ${data.hasVoted ? '' : 'opacity-0 group-hover:opacity-100'} transition">
+                                    ${data.hasVoted ? percent + '%' : '点击投票'}
+                                </span>
+                            </div>
+                            <div class="h-10 bg-white/5 rounded-lg overflow-hidden relative border border-white/5">
+                                <div class="progress-bar h-full ${opt.color} opacity-80" style="width: ${data.hasVoted ? percent : 0}%"></div>
+                                <div class="absolute inset-0 flex items-center px-4 text-xs text-white/50">
+                                    ${data.hasVoted ? opt.count + ' 票' : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += html;
+                });
+            }
+
+            function handleVote(id) {
+                const data = loadVotes();
+                if (data.hasVoted) return; // 防止重复投票
+
+                // 更新数据
+                const option = data.options.find(o => o.id === id);
+                if (option) {
+                    option.count++;
+                    data.hasVoted = true;
+                    
+                    // 保存到本地
+                    localStorage.setItem('web3_votes', JSON.stringify(data));
+                    
+                    // 重新渲染
+                    renderVotes();
+                    alert('🎉 投票成功！数据已保存在您的浏览器中。');
+                }
+            }
+
+            // ------------------ 2. 问答系统逻辑 ------------------
+            // 初始问答数据
+            const defaultQA = [
+                {
+                    tag: '新手入门', color: 'bg-purple-500',
+                    title: '助记词丢失了还能找回钱包吗？',
+                    answer: '专家回答：不能。去中心化钱包没有客服，没有“找回密码”功能。助记词是私钥的另一种表现形式，一旦丢失，资产即永久封存。',
+                    votes: 124
+                },
+                {
+                    tag: '政策合规', color: 'bg-green-500',
+                    title: '购买 RWA 代币有哪些合规限制？',
+                    answer: '社区回答：RWA 代币（如 Ondo）通常需要 KYC。部分项目可能限制特定国家公民购买，请查看白皮书。',
+                    votes: 89
+                }
+            ];
+
+            function loadQA() {
+                const saved = localStorage.getItem('web3_qa');
+                return saved ? JSON.parse(saved) : defaultQA;
+            }
+
+            function renderQA() {
+                const list = loadQA();
+                const container = document.getElementById('qa-list');
+                if(!container) return; // 安全检查
+                container.innerHTML = '';
+
+                list.forEach(item => {
+                    const html = `
+                        <div class="glass p-6 rounded-xl hover:bg-white/5 transition">
+                            <div class="flex items-start gap-3 mb-3">
+                                <span class="${item.color} text-white text-xs font-bold px-2 py-1 rounded shrink-0">${item.tag}</span>
+                                <h4 class="text-lg font-bold text-white leading-tight">${item.title}</h4>
+                            </div>
+                            <p class="text-zinc-400 text-sm pl-2 border-l-2 border-white/10 mb-3">
+                                ${item.answer || '暂无回答，等待专家解答...'}
+                            </p>
+                            <div class="flex items-center gap-4 text-xs text-zinc-500">
+                                <span>👍 ${item.votes} 赞同</span>
+                                <span class="hover:text-white cursor-pointer">💬 评论</span>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += html;
+                });
+            }
+
+            function submitQuestion() {
+                const title = document.getElementById('q-title').value;
+                const desc = document.getElementById('q-desc').value;
+                const category = document.querySelector('input[name="category"]:checked').value;
+
+                if (!title) {
+                    alert('请输入问题标题');
+                    return;
+                }
+
+                // 构建新问题对象
+                const newQ = {
+                    tag: category,
+                    color: category === '新手入门' ? 'bg-purple-500' : (category === '技术难题' ? 'bg-blue-500' : 'bg-green-500'),
+                    title: title,
+                    answer: desc ? `(补充描述: ${desc})` : null, // 暂时把描述放在回答位展示
+                    votes: 0
+                };
+
+                // 获取旧数据，插入新数据
+                const currentList = loadQA();
+                currentList.unshift(newQ); // 加到最前面
+
+                // 保存并刷新
+                localStorage.setItem('web3_qa', JSON.stringify(currentList));
+                renderQA();
+                closeModal();
+                
+                // 清空表单
+                document.getElementById('q-title').value = '';
+                document.getElementById('q-desc').value = '';
+                
+                alert('发布成功！您的问题已显示在列表顶部。');
+            }
+
+            // ------------------ 3. 通用功能 ------------------
+            // 清空数据（测试用）
+            function clearData() {
+                if(confirm('确定要清空所有本地数据（投票和提问）吗？')) {
+                    localStorage.removeItem('web3_votes');
+                    localStorage.removeItem('web3_qa');
+                    location.reload();
+                }
+            }
+
+            // 弹窗控制
+            function openModal() { document.getElementById('question-modal').classList.remove('hidden'); }
+            function closeModal() { document.getElementById('question-modal').classList.add('hidden'); }
+
+            function setActive(el) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active', 'text-white');
+                    item.classList.add('text-zinc-400');
+                });
+                el.classList.add('active', 'text-white');
+                el.classList.remove('text-zinc-400');
+            }
+        </script>
+    </div>
+
+    <script>
+        // --- 核心路由系统：切换页面 ---
+        function switchView(viewName) {
+            // 1. 隐藏所有页面
+            document.querySelectorAll('.page-view').forEach(el => {
+                el.classList.remove('active');
+                // 300ms 后完全隐藏（配合CSS opacity动画）
+                setTimeout(() => { 
+                    if(!el.classList.contains('active')) el.style.display = 'none'; 
+                }, 300);
+            });
+
+            // 2. 显示目标页面
+            const target = document.getElementById('view-' + viewName);
+            if (target) {
+                target.style.display = 'block';
+                // 强制重绘，触发 fade-in 效果
+                requestAnimationFrame(() => {
+                    target.classList.add('active');
+                });
+                // 回到顶部
+                window.scrollTo(0, 0);
+                
+                // 重新初始化图标（防止动态加载后图标丢失）
+                if(window.lucide) lucide.createIcons();
+            }
+        }
+
+        // --- 自动绑定系统 ---
+        // 页面加载完成后，自动给按钮添加跳转事件
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. 绑定首页的导航卡片和按钮
+            const homeContainer = document.getElementById('view-home');
+            if(homeContainer) {
+                // 查找首页里所有的按钮和卡片
+                const clickables = homeContainer.querySelectorAll('button, .glass');
+                clickables.forEach(el => {
+                    const text = el.innerText.trim();
+                    // 根据文字内容判断跳转目标 (模糊匹配，容错率高)
+                    if(text.includes('概念解析')) el.onclick = () => switchView('concepts');
+                    else if(text.includes('生态领域')) el.onclick = () => switchView('ecosystem');
+                    else if(text.includes('发展历程') || text.includes('大事年表')) el.onclick = () => switchView('history');
+                    else if(text.includes('入门指南') || text.includes('新手入门')) el.onclick = () => switchView('guide');
+                    else if(text.includes('资讯动态')) el.onclick = () => switchView('news');
+                    else if(text.includes('互动交流')) el.onclick = () => switchView('interaction');
+                });
+            }
+
+            // 2. 绑定所有子页面的“返回首页”按钮
+            document.querySelectorAll('button').forEach(btn => {
+                if(btn.innerText.includes('返回首页')) {
+                    btn.onclick = () => switchView('home');
+                }
+            });
+
+            // 3. 初始化各模块功能 (资讯滚动、投票显示等)
+            if(typeof initNews === 'function') initNews(); // 初始化资讯
+            if(typeof renderVotes === 'function') renderVotes(); // 初始化投票
+            if(typeof renderQA === 'function') renderQA(); // 初始化问答
+            
+            // 4. 全局图标渲染
+            lucide.createIcons();
+        });
+
+    </script>
+</body>
+<script>
+        // 1. 定义滚动播报的数据
+        const tickerNews = [
+            { text: "🔥 Fetch.ai 完成 1.2 亿美元融资，AI 板块领涨", url: "#" },
+            { text: "🚀 比特币突破 70,000 美元，创历史新高", url: "#" },
+            { text: "📰 欧盟 MiCA 法案正式生效，稳定币监管落地", url: "#" },
+            { text: "🏦 摩根大通发行首个 RWA 代币化国债产品", url: "#" },
+            { text: "⚠️ SEC 对多个 Meme 币项目发布风险预警", url: "#" }
+        ];
+
+        // 2. 定义专题聚合的数据
+        const gridNewsData = [
+            { 
+                type: "finance", 
+                tag: "融资", 
+                color: "text-blue-400 bg-blue-400/10", 
+                title: "RealT 获 5000 万战略投资", 
+                desc: "Coinbase Ventures 领投，资金将用于拓展欧洲房地产代币化业务，降低跨境投资门槛。", 
+                date: "2025-12-05",
+                url: "#"
+            },
+            { 
+                type: "project", 
+                tag: "项目", 
+                color: "text-purple-400 bg-purple-400/10", 
+                title: "Uniswap V4 正式上线", 
+                desc: "支持自定义手续费率和 Hooks 功能。首日锁仓量突破 20 亿美元，DeFi 效率再升级。", 
+                date: "2025-12-04",
+                url: "#"
+            },
+            { 
+                type: "policy", 
+                tag: "政策", 
+                color: "text-green-400 bg-green-400/10", 
+                title: "韩国通过《加密资产基本法》", 
+                desc: "明确 Meme 币发行需披露团队信息，禁止匿名发行。旨在保护散户投资者免受 Rug Pull 风险。", 
+                date: "2025-12-03",
+                url: "#"
+            },
+            { 
+                type: "coop", 
+                tag: "合作", 
+                color: "text-orange-400 bg-orange-400/10", 
+                title: "微软与 Solana 达成战略合作", 
+                desc: "推出基于 Solana 的企业级 Web3 云服务，加速传统企业上链。", 
+                date: "2025-12-01",
+                url: "#"
+            }
+        ];
+
+        // 3. 初始化资讯功能 (此函数会被主脚本自动调用)
+        function initNews() {
+            // A. 渲染滚动播报
+            const tickerContainer = document.getElementById('ticker-container');
+            if(tickerContainer && tickerContainer.innerHTML.trim() === "") {
+                // 为了实现无缝滚动，我们将数据复制一份拼接
+                const items = [...tickerNews, ...tickerNews];
+                items.forEach(item => {
+                    const el = document.createElement('a');
+                    el.className = 'ticker-item';
+                    el.innerText = item.text;
+                    el.href = item.url;
+                    // 点击事件防止跳转（演示用）
+                    el.onclick = (e) => { e.preventDefault(); alert('点击了快讯：' + item.text); };
+                    tickerContainer.appendChild(el);
+                });
+            }
+
+            // B. 渲染专题聚合 (默认显示全部)
+            renderGrid('all');
+        }
+
+        // 4. 渲染网格函数
+        function renderGrid(filterType) {
+            const container = document.getElementById('news-grid');
+            if(!container) return;
+            
+            // 清空现有内容
+            container.innerHTML = '';
+            
+            // 筛选数据
+            const filtered = filterType === 'all' 
+                ? gridNewsData 
+                : gridNewsData.filter(n => n.type === filterType);
+
+            if(filtered.length === 0) {
+                container.innerHTML = '<div class="col-span-2 text-center text-zinc-500 py-8">暂无该分类资讯</div>';
+                return;
+            }
+
+            // 生成卡片
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'glass p-6 rounded-xl hover:bg-white/5 transition cursor-pointer';
+                // 点击事件
+                card.onclick = () => window.open(item.url, '_blank');
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-bold ${item.color} px-2 py-1 rounded">${item.tag}</span>
+                        <span class="text-xs text-zinc-500">${item.date}</span>
+                    </div>
+                    <h4 class="font-bold text-lg text-white mb-2">${item.title}</h4>
+                    <p class="text-sm text-zinc-400 leading-relaxed">${item.desc}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 5. 筛选按钮点击逻辑
+        function filterNews(type) {
+             // 1. 更新按钮样式
+             document.querySelectorAll('.filter-btn').forEach(btn => {
+                 // 简单判断按钮文字或onclick属性来确定激活状态
+                 if(btn.getAttribute('onclick').includes(`'${type}'`)) {
+                    btn.classList.add('active', 'bg-white/10', 'text-white');
+                    btn.classList.remove('text-zinc-500');
+                 } else {
+                    btn.classList.remove('active', 'bg-white/10', 'text-white');
+                    btn.classList.add('text-zinc-500');
+                 }
+             });
+             // 2. 重新渲染网格
+             renderGrid(type);
+        }
+        
+        // 为了防止脚本加载顺序问题，手动触发一次初始化
+        // 如果页面已经加载完，立即执行；否则等待加载完执行
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initNews);
+        } else {
+            initNews();
+        }
+    </script>
+</body>
+</html>
